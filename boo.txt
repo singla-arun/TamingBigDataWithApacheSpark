@@ -1,0 +1,5 @@
+Spark is a unified analytics engine for big data processing.
+It provides high-level APIs in Java, Scala, Python, and R.
+Hive metastore stores metadata about tables and databases.
+The warehouse directory stores the actual data files for managed tables.
+This is a sample line used to demo Hive metastore integration.

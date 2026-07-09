@@ -1,0 +1,441 @@
+<title>PySpark sql.Column — Section Map</title>
+<style>
+  :root {
+    --paper: #eef1f0;
+    --panel: #ffffff;
+    --ink: #14181b;
+    --muted: #5b6469;
+    --line: rgba(20,24,27,0.13);
+    --accent: #b85a26;
+    --accent-ink: #ffffff;
+    --accent-2: #2f5f56;
+    --accent-2-soft: rgba(47,95,86,0.12);
+    --accent-soft: rgba(184,90,38,0.12);
+    --code-bg: rgba(20,24,27,0.05);
+    --shadow: 0 1px 2px rgba(20,24,27,0.06), 0 8px 24px -12px rgba(20,24,27,0.18);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #14181b;
+      --panel: #1b2124;
+      --ink: #e9ecec;
+      --muted: #98a3a6;
+      --line: rgba(255,255,255,0.11);
+      --accent: #e08a52;
+      --accent-ink: #171a1c;
+      --accent-2: #6fb3a0;
+      --accent-2-soft: rgba(111,179,160,0.14);
+      --accent-soft: rgba(224,138,82,0.16);
+      --code-bg: rgba(255,255,255,0.06);
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px -12px rgba(0,0,0,0.55);
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #14181b;
+    --panel: #1b2124;
+    --ink: #e9ecec;
+    --muted: #98a3a6;
+    --line: rgba(255,255,255,0.11);
+    --accent: #e08a52;
+    --accent-ink: #171a1c;
+    --accent-2: #6fb3a0;
+    --accent-2-soft: rgba(111,179,160,0.14);
+    --accent-soft: rgba(224,138,82,0.16);
+    --code-bg: rgba(255,255,255,0.06);
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px -12px rgba(0,0,0,0.55);
+  }
+  :root[data-theme="light"] {
+    --paper: #eef1f0;
+    --panel: #ffffff;
+    --ink: #14181b;
+    --muted: #5b6469;
+    --line: rgba(20,24,27,0.13);
+    --accent: #b85a26;
+    --accent-ink: #ffffff;
+    --accent-2: #2f5f56;
+    --accent-2-soft: rgba(47,95,86,0.12);
+    --accent-soft: rgba(184,90,38,0.12);
+    --code-bg: rgba(20,24,27,0.05);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); }
+  body {
+    font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.5;
+    padding: 0 0 5rem;
+  }
+  h1, h2 {
+    font-family: Iowan Old Style, Palatino Linotype, Georgia, "Times New Roman", serif;
+    font-weight: 600;
+    text-wrap: balance;
+    letter-spacing: -0.01em;
+  }
+  code, .mono { font-family: SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace; }
+  a { color: var(--accent-2); }
+
+  .wrap { max-width: 74rem; margin: 0 auto; padding: 0 1.75rem; }
+
+  header.page {
+    border-bottom: 1px solid var(--line);
+    padding: 3.25rem 0 2rem;
+    background: linear-gradient(180deg, var(--accent-soft), transparent 70%);
+  }
+  .eyebrow {
+    font-size: 0.72rem; letter-spacing: 0.11em; text-transform: uppercase;
+    color: var(--accent); font-weight: 700; margin: 0 0 0.6rem;
+  }
+  h1 { font-size: clamp(1.7rem, 3.2vw, 2.3rem); margin: 0 0 0.75rem; }
+  .dek { max-width: 44rem; color: var(--muted); font-size: 1.02rem; margin: 0 0 0.4rem; }
+  .source { font-size: 0.85rem; color: var(--muted); }
+  .source a { color: var(--muted); text-decoration-color: var(--line); }
+  .source a:hover { color: var(--accent-2); }
+
+  nav.jump {
+    display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 0.4rem;
+    padding: 0.9rem 0; margin: 0 0 0.5rem; border-bottom: 1px solid var(--line);
+    scrollbar-width: thin; position: sticky; top: 0; background: var(--paper); z-index: 5;
+  }
+  nav.jump button {
+    flex: 0 0 auto; font: inherit; font-size: 0.78rem; cursor: pointer;
+    color: var(--ink); background: var(--panel); border: 1px solid var(--line);
+    padding: 0.32rem 0.7rem; border-radius: 999px; white-space: nowrap;
+  }
+  nav.jump button:hover { border-color: var(--accent-2); color: var(--accent-2); }
+  nav.jump button[aria-pressed="true"] {
+    background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600;
+  }
+  nav.jump button.all[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+
+  main { padding-top: 1.75rem; }
+  .count { font-size: 0.82rem; color: var(--muted); margin: 0 0 1rem; }
+
+  .category {
+    border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow);
+    background: var(--panel); margin-bottom: 1.1rem; overflow: hidden; scroll-margin-top: 3.5rem;
+  }
+  .category[hidden] { display: none; }
+
+  .cat-head {
+    display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap;
+    padding: 1.1rem 1.25rem 0.9rem; border-bottom: 1px solid var(--line);
+  }
+  .cat-title { font-family: Iowan Old Style, Palatino Linotype, Georgia, serif; font-weight: 600; font-size: 1.12rem; margin: 0; }
+  .cat-purpose { color: var(--muted); font-size: 0.9rem; }
+  .cat-pill {
+    display: inline-block; font-size: 0.63rem; letter-spacing: 0.06em; text-transform: uppercase;
+    font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 999px; margin-right: 0.6rem;
+  }
+  .grp-core .cat-pill { background: var(--accent-soft); color: var(--accent); }
+  .grp-shape .cat-pill { background: var(--accent-2-soft); color: var(--accent-2); }
+  .grp-extra .cat-pill { background: var(--code-bg); color: var(--muted); }
+
+  .table-scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 46rem; }
+  thead th {
+    text-align: left; font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted); font-weight: 700; padding: 0.6rem 1.25rem; border-bottom: 1px solid var(--line);
+  }
+  tbody tr { border-bottom: 1px solid var(--line); }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--code-bg); }
+  td { padding: 0.7rem 1.25rem; vertical-align: top; font-size: 0.88rem; }
+  td.method { width: 12rem; white-space: nowrap; }
+  td.desc { color: var(--muted); width: 18rem; }
+  code.m {
+    font-size: 0.8rem; background: var(--code-bg); border: 1px solid var(--line);
+    border-radius: 5px; padding: 0.1rem 0.42rem;
+  }
+  td.ex code.snippet {
+    display: inline-block; background: var(--code-bg); border: 1px solid var(--line);
+    border-radius: 5px; padding: 0.28rem 0.5rem; font-size: 0.8rem; white-space: pre-wrap; line-height: 1.4;
+  }
+  .str { color: var(--accent); }
+  .note {
+    font-size: 0.78rem; color: var(--muted); padding: 0.6rem 1.25rem; border-top: 1px solid var(--line);
+    background: var(--code-bg);
+  }
+
+  footer {
+    max-width: 74rem; margin: 2.5rem auto 0; padding: 1.25rem 1.75rem 0;
+    border-top: 1px solid var(--line); color: var(--muted); font-size: 0.82rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    tbody tr, nav.jump button { transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease; }
+  }
+</style>
+
+<header class="page">
+  <div class="wrap">
+    <p class="eyebrow">Reference map · pyspark.sql.Column</p>
+    <h1>PySpark sql.Column, by section</h1>
+    <p class="dek">The docs list Column's 38 methods as one flat alphabetical list, no subsections. This is an unofficial functional regrouping, plus a section for the arithmetic/comparison/boolean operators that don't appear as named methods at all — they're Python operator overloads.</p>
+    <p class="source">Source: <a href="https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/column.html" target="_blank" rel="noopener">spark.apache.org/.../pyspark.sql/column.html</a></p>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav class="jump" aria-label="Filter by group" id="jumpNav">
+    <button class="all" data-target="all" aria-pressed="true">All</button>
+    <button data-target="naming">Naming &amp; Type</button>
+    <button data-target="nullck">Null / NaN Checks</button>
+    <button data-target="compare">Comparison</button>
+    <button data-target="pattern">Pattern &amp; Containment</button>
+    <button data-target="sortdir">Sort Direction</button>
+    <button data-target="bitwise">Bitwise</button>
+    <button data-target="nested">Struct / Nested Access</button>
+    <button data-target="cond">Conditional</button>
+    <button data-target="window">Window</button>
+    <button data-target="arrxform">Array Transform</button>
+    <button data-target="strsub">String Slicing</button>
+    <button data-target="outer">Lateral / Outer</button>
+    <button data-target="operators">Operators</button>
+  </nav>
+
+  <main>
+    <p class="count" id="countLabel"></p>
+
+    <section class="category grp-core" id="naming" data-group="naming">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Core</span>Naming &amp; Type</h2>
+        <span class="cat-purpose">Rename an expression's output, or convert its type.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">alias</code></td><td class="desc">Rename this expression's output column.</td><td class="ex"><code class="snippet">col(<span class="str">"age"</span>).alias(<span class="str">"yrs"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">name</code></td><td class="desc">Same as alias — SQL-flavored spelling.</td><td class="ex"><code class="snippet">col(<span class="str">"age"</span>).name(<span class="str">"yrs"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">cast</code></td><td class="desc">Convert the value to a target type; errors on bad conversions.</td><td class="ex"><code class="snippet">col(<span class="str">"age"</span>).cast(<span class="str">"double"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">astype</code></td><td class="desc">Alias of cast.</td><td class="ex"><code class="snippet">col(<span class="str">"age"</span>).astype(<span class="str">"string"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">try_cast</code></td><td class="desc">Like cast, but returns null instead of erroring on failure.</td><td class="ex"><code class="snippet">col(<span class="str">"s"</span>).try_cast(<span class="str">"int"</span>)</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-core" id="nullck" data-group="nullck">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Core</span>Null / NaN Checks</h2>
+        <span class="cat-purpose">Boolean tests on whether a value is missing.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">isNull</code></td><td class="desc">True if the value is null.</td><td class="ex"><code class="snippet">col(<span class="str">"age"</span>).isNull()</code></td></tr>
+          <tr><td class="method"><code class="m">isNotNull</code></td><td class="desc">True if the value is not null.</td><td class="ex"><code class="snippet">col(<span class="str">"age"</span>).isNotNull()</code></td></tr>
+          <tr><td class="method"><code class="m">isNaN</code></td><td class="desc">True if a numeric value is NaN.</td><td class="ex"><code class="snippet">col(<span class="str">"score"</span>).isNaN()</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-core" id="compare" data-group="compare">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Core</span>Comparison</h2>
+        <span class="cat-purpose">Compare a value against another value, safely or within a range.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">eqNullSafe</code></td><td class="desc">Equality that treats null == null as True — plain == does not.</td><td class="ex"><code class="snippet">col(<span class="str">"a"</span>).eqNullSafe(col(<span class="str">"b"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">between</code></td><td class="desc">True if value falls in an inclusive range.</td><td class="ex"><code class="snippet">col(<span class="str">"age"</span>).between(18, 65)</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-core" id="pattern" data-group="pattern">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Core</span>Pattern &amp; Containment</h2>
+        <span class="cat-purpose">Test a string against a pattern, prefix, suffix, or a set of values.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">like</code></td><td class="desc">SQL LIKE wildcard match (% and _).</td><td class="ex"><code class="snippet">col(<span class="str">"name"</span>).like(<span class="str">"A%"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">ilike</code></td><td class="desc">Case-insensitive LIKE match.</td><td class="ex"><code class="snippet">col(<span class="str">"name"</span>).ilike(<span class="str">"a%"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">rlike</code></td><td class="desc">Regex pattern match.</td><td class="ex"><code class="snippet">col(<span class="str">"name"</span>).rlike(<span class="str">"^A.*"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">contains</code></td><td class="desc">True if the string contains a substring.</td><td class="ex"><code class="snippet">col(<span class="str">"name"</span>).contains(<span class="str">"om"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">startswith</code></td><td class="desc">True if the string starts with a prefix.</td><td class="ex"><code class="snippet">col(<span class="str">"name"</span>).startswith(<span class="str">"A"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">endswith</code></td><td class="desc">True if the string ends with a suffix.</td><td class="ex"><code class="snippet">col(<span class="str">"name"</span>).endswith(<span class="str">"son"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">isin</code></td><td class="desc">True if the value is in a given list.</td><td class="ex"><code class="snippet">col(<span class="str">"dept"</span>).isin(<span class="str">"HR"</span>, <span class="str">"IT"</span>)</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-shape" id="sortdir" data-group="sortdir">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Shape</span>Sort Direction</h2>
+        <span class="cat-purpose">Mark direction and null placement, for use inside orderBy/sort.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">asc</code></td><td class="desc">Ascending sort.</td><td class="ex"><code class="snippet">df.orderBy(col(<span class="str">"age"</span>).asc())</code></td></tr>
+          <tr><td class="method"><code class="m">asc_nulls_first</code></td><td class="desc">Ascending, nulls sorted first.</td><td class="ex"><code class="snippet">col(<span class="str">"age"</span>).asc_nulls_first()</code></td></tr>
+          <tr><td class="method"><code class="m">asc_nulls_last</code></td><td class="desc">Ascending, nulls sorted last.</td><td class="ex"><code class="snippet">col(<span class="str">"age"</span>).asc_nulls_last()</code></td></tr>
+          <tr><td class="method"><code class="m">desc</code></td><td class="desc">Descending sort.</td><td class="ex"><code class="snippet">df.orderBy(col(<span class="str">"age"</span>).desc())</code></td></tr>
+          <tr><td class="method"><code class="m">desc_nulls_first</code></td><td class="desc">Descending, nulls sorted first.</td><td class="ex"><code class="snippet">col(<span class="str">"age"</span>).desc_nulls_first()</code></td></tr>
+          <tr><td class="method"><code class="m">desc_nulls_last</code></td><td class="desc">Descending, nulls sorted last.</td><td class="ex"><code class="snippet">col(<span class="str">"age"</span>).desc_nulls_last()</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-core" id="bitwise" data-group="bitwise">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Core</span>Bitwise</h2>
+        <span class="cat-purpose">Bit-level operations between two integer columns.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">bitwiseAND</code></td><td class="desc">Bitwise AND with another column/value.</td><td class="ex"><code class="snippet">col(<span class="str">"flags"</span>).bitwiseAND(4)</code></td></tr>
+          <tr><td class="method"><code class="m">bitwiseOR</code></td><td class="desc">Bitwise OR with another column/value.</td><td class="ex"><code class="snippet">col(<span class="str">"flags"</span>).bitwiseOR(4)</code></td></tr>
+          <tr><td class="method"><code class="m">bitwiseXOR</code></td><td class="desc">Bitwise XOR with another column/value.</td><td class="ex"><code class="snippet">col(<span class="str">"flags"</span>).bitwiseXOR(4)</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-shape" id="nested" data-group="nested">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Shape</span>Struct / Nested Access</h2>
+        <span class="cat-purpose">Reach into or reshape struct, array, and map values.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">getField</code></td><td class="desc">Access a named field inside a struct column.</td><td class="ex"><code class="snippet">col(<span class="str">"addr"</span>).getField(<span class="str">"city"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">getItem</code></td><td class="desc">Access an array element by index, or a map value by key.</td><td class="ex"><code class="snippet">col(<span class="str">"tags"</span>).getItem(0)</code></td></tr>
+          <tr><td class="method"><code class="m">__getitem__</code></td><td class="desc">Same as getItem/getField, via [] syntax.</td><td class="ex"><code class="snippet">col(<span class="str">"addr"</span>)[<span class="str">"city"</span>]</code></td></tr>
+          <tr><td class="method"><code class="m">__getattr__</code></td><td class="desc">Access a nested struct field via dot syntax.</td><td class="ex"><code class="snippet">col(<span class="str">"addr"</span>).city</code></td></tr>
+          <tr><td class="method"><code class="m">dropFields</code></td><td class="desc">Remove named fields from a struct column.</td><td class="ex"><code class="snippet">col(<span class="str">"addr"</span>).dropFields(<span class="str">"zip"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">withField</code></td><td class="desc">Add or replace a named field within a struct column.</td><td class="ex"><code class="snippet">col(<span class="str">"addr"</span>).withField(<span class="str">"country"</span>, lit(<span class="str">"US"</span>))</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-core" id="cond" data-group="cond">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Core</span>Conditional</h2>
+        <span class="cat-purpose">Branch per row — chained together as one expression.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">when</code></td><td class="desc">Start (or add) a conditional branch.</td><td class="ex"><code class="snippet">when(col(<span class="str">"age"</span>)&gt;=18, <span class="str">"adult"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">otherwise</code></td><td class="desc">Fallback value when no when() branch matched.</td><td class="ex"><code class="snippet">.otherwise(<span class="str">"minor"</span>)</code></td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">Chained: <code class="mono">when(cond1, v1).when(cond2, v2).otherwise(v3)</code> — reads like if/elif/else, per row.</p>
+    </section>
+
+    <section class="category grp-shape" id="window" data-group="window">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Shape</span>Window</h2>
+        <span class="cat-purpose">Bind a ranking/aggregate expression to a window spec.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">over</code></td><td class="desc">Evaluate this expression over a Window (partition/order/frame).</td><td class="ex"><code class="snippet">rank().over(Window.partitionBy(<span class="str">"dept"</span>).orderBy(<span class="str">"age"</span>))</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-shape" id="arrxform" data-group="arrxform">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Shape</span>Array Transform</h2>
+        <span class="cat-purpose">Apply a lambda to each element of an array column, in place.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">transform</code></td><td class="desc">Column-level version of functions.transform — apply a lambda per element.</td><td class="ex"><code class="snippet">col(<span class="str">"nums"</span>).transform(lambda x: x * 2)</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-core" id="strsub" data-group="strsub">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Core</span>String Slicing</h2>
+        <span class="cat-purpose">Pull a substring out by position.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">substr</code></td><td class="desc">Extract a substring given a start position and length.</td><td class="ex"><code class="snippet">col(<span class="str">"code"</span>).substr(1, 3)</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-extra" id="outer" data-group="outer">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Extra</span>Lateral / Outer</h2>
+        <span class="cat-purpose">Niche: keep unmatched rows when a column expands into zero rows.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">outer</code></td><td class="desc">Mark a table-generating expression (e.g. explode) as OUTER, so a row with an empty/null array is kept once with nulls, instead of dropped.</td><td class="ex"><code class="snippet">df.select(explode(col(<span class="str">"tags"</span>)).outer())</code></td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">Same effect as functions.explode_outer, but written as a chained Column call.</p>
+    </section>
+
+    <section class="category grp-extra" id="operators" data-group="operators">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Extra</span>Operators</h2>
+        <span class="cat-purpose">Not on the docs page — Python operator overloads (dunder methods) on Column. Used constantly.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Operator</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">+ - * / %</code></td><td class="desc">Arithmetic between columns/literals.</td><td class="ex"><code class="snippet">col(<span class="str">"price"</span>) * col(<span class="str">"qty"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">== !=</code></td><td class="desc">Equality/inequality — returns a Column, not a Python bool.</td><td class="ex"><code class="snippet">col(<span class="str">"status"</span>) == <span class="str">"active"</span></code></td></tr>
+          <tr><td class="method"><code class="m">&lt; &lt;= &gt; &gt;=</code></td><td class="desc">Numeric/lexical comparison.</td><td class="ex"><code class="snippet">col(<span class="str">"age"</span>) &gt; 18</code></td></tr>
+          <tr><td class="method"><code class="m">&amp; | ~</code></td><td class="desc">Boolean AND / OR / NOT — must use these, not <code class="mono">and or not</code>.</td><td class="ex"><code class="snippet">(col(<span class="str">"age"</span>)&gt;18) &amp; (col(<span class="str">"age"</span>)&lt;65)</code></td></tr>
+          <tr><td class="method"><code class="m">-col(x)</code></td><td class="desc">Unary negation.</td><td class="ex"><code class="snippet">-col(<span class="str">"balance"</span>)</code></td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">These exist because Column overrides Python's operator dunders (__add__, __eq__, __and__, etc.) — each returns a new unresolved Column, same as any named method above.</p>
+    </section>
+
+  </main>
+
+  <footer>
+    Grouped functionally from the pyspark.sql.Column reference (Spark 4.x docs) — the live page lists all 38 as one flat alphabetical list; this collapses that into scannable groups and adds the operator overloads the page omits.
+  </footer>
+</div>
+
+<script>
+  (function () {
+    var nav = document.getElementById('jumpNav');
+    var buttons = Array.prototype.slice.call(nav.querySelectorAll('button'));
+    var categories = Array.prototype.slice.call(document.querySelectorAll('.category'));
+    var countLabel = document.getElementById('countLabel');
+    var totalMethods = document.querySelectorAll('.category tbody tr').length;
+
+    function apply(target) {
+      buttons.forEach(function (b) {
+        b.setAttribute('aria-pressed', b.getAttribute('data-target') === target ? 'true' : 'false');
+      });
+      categories.forEach(function (c) {
+        c.hidden = target !== 'all' && c.getAttribute('data-group') !== target;
+      });
+      if (target === 'all') {
+        countLabel.textContent = categories.length + ' groups · ' + totalMethods + ' entries';
+      } else {
+        var cat = categories.filter(function (c) { return c.getAttribute('data-group') === target; })[0];
+        var n = cat ? cat.querySelectorAll('tbody tr').length : 0;
+        countLabel.textContent = n + ' entries in this group';
+        cat.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    nav.addEventListener('click', function (e) {
+      var btn = e.target.closest('button');
+      if (!btn) return;
+      apply(btn.getAttribute('data-target'));
+    });
+
+    apply('all');
+  })();
+</script>

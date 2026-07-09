@@ -1,0 +1,671 @@
+<title>PySpark DataFrame API — Section Map</title>
+<style>
+  :root {
+    --paper: #eef1f0;
+    --panel: #ffffff;
+    --ink: #14181b;
+    --muted: #5b6469;
+    --line: rgba(20,24,27,0.13);
+    --accent: #b85a26;
+    --accent-ink: #ffffff;
+    --accent-2: #2f5f56;
+    --accent-2-soft: rgba(47,95,86,0.12);
+    --accent-soft: rgba(184,90,38,0.12);
+    --code-bg: rgba(20,24,27,0.05);
+    --shadow: 0 1px 2px rgba(20,24,27,0.06), 0 8px 24px -12px rgba(20,24,27,0.18);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #14181b;
+      --panel: #1b2124;
+      --ink: #e9ecec;
+      --muted: #98a3a6;
+      --line: rgba(255,255,255,0.11);
+      --accent: #e08a52;
+      --accent-ink: #171a1c;
+      --accent-2: #6fb3a0;
+      --accent-2-soft: rgba(111,179,160,0.14);
+      --accent-soft: rgba(224,138,82,0.16);
+      --code-bg: rgba(255,255,255,0.06);
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px -12px rgba(0,0,0,0.55);
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #14181b;
+    --panel: #1b2124;
+    --ink: #e9ecec;
+    --muted: #98a3a6;
+    --line: rgba(255,255,255,0.11);
+    --accent: #e08a52;
+    --accent-ink: #171a1c;
+    --accent-2: #6fb3a0;
+    --accent-2-soft: rgba(111,179,160,0.14);
+    --accent-soft: rgba(224,138,82,0.16);
+    --code-bg: rgba(255,255,255,0.06);
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px -12px rgba(0,0,0,0.55);
+  }
+  :root[data-theme="light"] {
+    --paper: #eef1f0;
+    --panel: #ffffff;
+    --ink: #14181b;
+    --muted: #5b6469;
+    --line: rgba(20,24,27,0.13);
+    --accent: #b85a26;
+    --accent-ink: #ffffff;
+    --accent-2: #2f5f56;
+    --accent-2-soft: rgba(47,95,86,0.12);
+    --accent-soft: rgba(184,90,38,0.12);
+    --code-bg: rgba(20,24,27,0.05);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  body {
+    font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.5;
+    padding: 0 0 5rem;
+  }
+  h1, h2 {
+    font-family: Iowan Old Style, Palatino Linotype, Georgia, "Times New Roman", serif;
+    font-weight: 600;
+    text-wrap: balance;
+    letter-spacing: -0.01em;
+  }
+  code, .mono {
+    font-family: SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+  }
+  a { color: var(--accent-2); }
+
+  .wrap {
+    max-width: 74rem;
+    margin: 0 auto;
+    padding: 0 1.75rem;
+  }
+
+  header.page {
+    border-bottom: 1px solid var(--line);
+    padding: 3.25rem 0 2rem;
+    background: linear-gradient(180deg, var(--accent-soft), transparent 70%);
+  }
+  .eyebrow {
+    font-size: 0.72rem;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 700;
+    margin: 0 0 0.6rem;
+  }
+  h1 {
+    font-size: clamp(1.7rem, 3.2vw, 2.3rem);
+    margin: 0 0 0.75rem;
+  }
+  .dek {
+    max-width: 44rem;
+    color: var(--muted);
+    font-size: 1.02rem;
+    margin: 0 0 0.4rem;
+  }
+  .source {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .source a { color: var(--muted); text-decoration-color: var(--line); }
+  .source a:hover { color: var(--accent-2); }
+
+  nav.jump {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 0.4rem;
+    padding: 0.9rem 0;
+    margin: 0 0 0.5rem;
+    border-bottom: 1px solid var(--line);
+    scrollbar-width: thin;
+    position: sticky;
+    top: 0;
+    background: var(--paper);
+    z-index: 5;
+  }
+  nav.jump button {
+    flex: 0 0 auto;
+    font: inherit;
+    font-size: 0.78rem;
+    cursor: pointer;
+    color: var(--ink);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 0.32rem 0.7rem;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  nav.jump button:hover { border-color: var(--accent-2); color: var(--accent-2); }
+  nav.jump button[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+  nav.jump button.all[aria-pressed="true"] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
+
+  main { padding-top: 1.75rem; }
+
+  .count {
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin: 0 0 1rem;
+  }
+
+  .category {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    background: var(--panel);
+    margin-bottom: 1.1rem;
+    overflow: hidden;
+    scroll-margin-top: 3.5rem;
+  }
+  .category[hidden] { display: none; }
+
+  .cat-head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    padding: 1.1rem 1.25rem 0.9rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .cat-title {
+    font-family: Iowan Old Style, Palatino Linotype, Georgia, serif;
+    font-weight: 600;
+    font-size: 1.12rem;
+    margin: 0;
+  }
+  .cat-purpose {
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  .cat-pill {
+    display: inline-block;
+    font-size: 0.63rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    margin-right: 0.6rem;
+  }
+  .grp-shape .cat-pill { background: var(--accent-soft); color: var(--accent); }
+  .grp-compute .cat-pill { background: var(--accent-2-soft); color: var(--accent-2); }
+  .grp-io .cat-pill { background: var(--code-bg); color: var(--muted); }
+
+  .table-scroll { overflow-x: auto; }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 46rem;
+  }
+  thead th {
+    text-align: left;
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 700;
+    padding: 0.6rem 1.25rem;
+    border-bottom: 1px solid var(--line);
+  }
+  tbody tr { border-bottom: 1px solid var(--line); }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--code-bg); }
+  td {
+    padding: 0.7rem 1.25rem;
+    vertical-align: top;
+    font-size: 0.88rem;
+  }
+  td.method {
+    width: 11rem;
+    white-space: nowrap;
+  }
+  td.desc {
+    color: var(--muted);
+    width: 18rem;
+  }
+  code.m {
+    font-size: 0.8rem;
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 0.1rem 0.42rem;
+  }
+  td.ex code.snippet {
+    display: inline-block;
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 0.28rem 0.5rem;
+    font-size: 0.8rem;
+    white-space: pre-wrap;
+    line-height: 1.4;
+  }
+  .str { color: var(--accent); }
+
+  footer {
+    max-width: 74rem;
+    margin: 2.5rem auto 0;
+    padding: 1.25rem 1.75rem 0;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    tbody tr, nav.jump button { transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease; }
+  }
+</style>
+
+<header class="page">
+  <div class="wrap">
+    <p class="eyebrow">Reference map · pyspark.sql.DataFrame</p>
+    <h1>PySpark DataFrame API, by section</h1>
+    <p class="dek">The Spark docs list every DataFrame method alphabetically, with no subsections. This is an unofficial functional regrouping — what each group of methods is for, what each method does, and how it's typically called.</p>
+    <p class="source">Source: <a href="https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/dataframe.html" target="_blank" rel="noopener">spark.apache.org/.../pyspark.sql/dataframe.html</a></p>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav class="jump" aria-label="Filter by group" id="jumpNav">
+    <button class="all" data-target="all" aria-pressed="true">All</button>
+    <button data-target="select">Select cols</button>
+    <button data-target="transform">Transform cols</button>
+    <button data-target="filter">Filter rows</button>
+    <button data-target="dedupe">Dedupe / nulls</button>
+    <button data-target="agg">Aggregation</button>
+    <button data-target="group">Grouping</button>
+    <button data-target="sort">Sorting</button>
+    <button data-target="join">Joining</button>
+    <button data-target="set">Set ops</button>
+    <button data-target="sample">Sampling</button>
+    <button data-target="collect">Collect / convert</button>
+    <button data-target="repartition">Repartition</button>
+    <button data-target="cache">Caching</button>
+    <button data-target="schema">Schema</button>
+    <button data-target="plan">Plan / diagnostics</button>
+    <button data-target="adv">Advanced transforms</button>
+    <button data-target="stream">Streaming</button>
+    <button data-target="write">Writing</button>
+    <button data-target="helper">Helper accessors</button>
+  </nav>
+
+  <main>
+    <p class="count" id="countLabel"></p>
+
+    <section class="category grp-shape" id="select" data-group="select">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Shape</span>Selecting &amp; referencing columns</h2>
+        <span class="cat-purpose">Pull out or point at columns without changing row shape.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">df["col"]</code></td><td class="desc">Access a column by name or index.</td><td class="ex"><code class="snippet">df[<span class="str">"age"</span>]</code></td></tr>
+          <tr><td class="method"><code class="m">df.col</code></td><td class="desc">Access a column as an attribute.</td><td class="ex"><code class="snippet">df.age</code></td></tr>
+          <tr><td class="method"><code class="m">select</code></td><td class="desc">Choose and reshape which columns appear.</td><td class="ex"><code class="snippet">df.select(<span class="str">"name"</span>, <span class="str">"age"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">selectExpr</code></td><td class="desc">Select using raw SQL expression strings.</td><td class="ex"><code class="snippet">df.selectExpr(<span class="str">"age+1 as age2"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">colRegex</code></td><td class="desc">Select all columns whose name matches a regex.</td><td class="ex"><code class="snippet">df.colRegex(<span class="str">"`^col_`"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">alias</code></td><td class="desc">Rename the whole DataFrame, to disambiguate in a self-join.</td><td class="ex"><code class="snippet">df.alias(<span class="str">"a"</span>)</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-shape" id="transform" data-group="transform">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Shape</span>Transforming columns</h2>
+        <span class="cat-purpose">Add, replace, rename, or relabel columns in place.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">withColumn</code></td><td class="desc">Add or replace a single column.</td><td class="ex"><code class="snippet">df.withColumn(<span class="str">"age2"</span>, col(<span class="str">"age"</span>)+1)</code></td></tr>
+          <tr><td class="method"><code class="m">withColumns</code></td><td class="desc">Add or replace several columns at once.</td><td class="ex"><code class="snippet">df.withColumns({<span class="str">"a"</span>: c1, <span class="str">"b"</span>: c2})</code></td></tr>
+          <tr><td class="method"><code class="m">withColumnRenamed</code></td><td class="desc">Rename a single column.</td><td class="ex"><code class="snippet">df.withColumnRenamed(<span class="str">"age"</span>, <span class="str">"yrs"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">withColumnsRenamed</code></td><td class="desc">Rename several columns at once.</td><td class="ex"><code class="snippet">df.withColumnsRenamed({<span class="str">"age"</span>: <span class="str">"yrs"</span>})</code></td></tr>
+          <tr><td class="method"><code class="m">withMetadata</code></td><td class="desc">Attach metadata (e.g. ML column attributes) to a column.</td><td class="ex"><code class="snippet">df.withMetadata(<span class="str">"age"</span>, {<span class="str">"comment"</span>: <span class="str">"years"</span>})</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-shape" id="filter" data-group="filter">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Shape</span>Filtering &amp; slicing rows</h2>
+        <span class="cat-purpose">Keep, drop, or cap rows by condition or position.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">filter</code></td><td class="desc">Keep only rows matching a condition.</td><td class="ex"><code class="snippet">df.filter(col(<span class="str">"age"</span>) &gt; 18)</code></td></tr>
+          <tr><td class="method"><code class="m">where</code></td><td class="desc">Same as filter, SQL-style name.</td><td class="ex"><code class="snippet">df.where(col(<span class="str">"age"</span>) &gt; 18)</code></td></tr>
+          <tr><td class="method"><code class="m">drop</code></td><td class="desc">Remove one or more columns.</td><td class="ex"><code class="snippet">df.drop(<span class="str">"age"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">limit</code></td><td class="desc">Cap the number of rows returned.</td><td class="ex"><code class="snippet">df.limit(10)</code></td></tr>
+          <tr><td class="method"><code class="m">offset</code></td><td class="desc">Skip the first N rows before taking the rest.</td><td class="ex"><code class="snippet">df.offset(5)</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-shape" id="dedupe" data-group="dedupe">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Shape</span>Deduplication &amp; missing data</h2>
+        <span class="cat-purpose">Handle repeated rows and null/NaN values.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">dropDuplicates</code></td><td class="desc">Remove duplicate rows, optionally by a subset of columns.</td><td class="ex"><code class="snippet">df.dropDuplicates([<span class="str">"id"</span>])</code></td></tr>
+          <tr><td class="method"><code class="m">distinct</code></td><td class="desc">Remove exact duplicate rows.</td><td class="ex"><code class="snippet">df.distinct()</code></td></tr>
+          <tr><td class="method"><code class="m">dropna</code></td><td class="desc">Drop rows containing null values.</td><td class="ex"><code class="snippet">df.dropna(subset=[<span class="str">"age"</span>])</code></td></tr>
+          <tr><td class="method"><code class="m">fillna</code></td><td class="desc">Fill null values with a default.</td><td class="ex"><code class="snippet">df.fillna(0)</code></td></tr>
+          <tr><td class="method"><code class="m">replace</code></td><td class="desc">Substitute specific values across the DataFrame.</td><td class="ex"><code class="snippet">df.replace(999, None)</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-compute" id="agg" data-group="agg">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Compute</span>Aggregation &amp; summary stats</h2>
+        <span class="cat-purpose">Reduce a DataFrame to scalars or a stats table.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">agg</code></td><td class="desc">Compute one or more aggregate values.</td><td class="ex"><code class="snippet">df.agg({<span class="str">"age"</span>: <span class="str">"avg"</span>})</code></td></tr>
+          <tr><td class="method"><code class="m">count</code></td><td class="desc">Count the total number of rows.</td><td class="ex"><code class="snippet">df.count()</code></td></tr>
+          <tr><td class="method"><code class="m">describe</code></td><td class="desc">Quick count/mean/std/min/max for numeric columns.</td><td class="ex"><code class="snippet">df.describe().show()</code></td></tr>
+          <tr><td class="method"><code class="m">summary</code></td><td class="desc">Like describe, with configurable stats and percentiles.</td><td class="ex"><code class="snippet">df.summary(<span class="str">"count"</span>, <span class="str">"mean"</span>).show()</code></td></tr>
+          <tr><td class="method"><code class="m">approxQuantile</code></td><td class="desc">Approximate percentile values, fast on big data.</td><td class="ex"><code class="snippet">df.approxQuantile(<span class="str">"age"</span>, [0.5], 0.01)</code></td></tr>
+          <tr><td class="method"><code class="m">corr</code></td><td class="desc">Correlation between two numeric columns.</td><td class="ex"><code class="snippet">df.corr(<span class="str">"age"</span>, <span class="str">"salary"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">cov</code></td><td class="desc">Covariance between two numeric columns.</td><td class="ex"><code class="snippet">df.cov(<span class="str">"age"</span>, <span class="str">"salary"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">freqItems</code></td><td class="desc">Find frequently occurring values per column.</td><td class="ex"><code class="snippet">df.freqItems([<span class="str">"age"</span>])</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-compute" id="group" data-group="group">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Compute</span>Grouping, cube &amp; rollup</h2>
+        <span class="cat-purpose">Split rows into groups for per-group aggregation.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">groupBy</code></td><td class="desc">Bucket rows by one or more keys.</td><td class="ex"><code class="snippet">df.groupBy(<span class="str">"dept"</span>).count()</code></td></tr>
+          <tr><td class="method"><code class="m">cube</code></td><td class="desc">Group across every combination of the given columns.</td><td class="ex"><code class="snippet">df.cube(<span class="str">"dept"</span>, <span class="str">"gender"</span>).count()</code></td></tr>
+          <tr><td class="method"><code class="m">rollup</code></td><td class="desc">Hierarchical subtotal grouping (like a report with subtotals).</td><td class="ex"><code class="snippet">df.rollup(<span class="str">"dept"</span>, <span class="str">"team"</span>).count()</code></td></tr>
+          <tr><td class="method"><code class="m">groupingSets</code></td><td class="desc">Custom, explicit set of grouping combinations.</td><td class="ex"><code class="snippet">df.groupingSets([[<span class="str">"dept"</span>], []], <span class="str">"dept"</span>)</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-shape" id="sort" data-group="sort">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Shape</span>Sorting</h2>
+        <span class="cat-purpose">Order rows globally or within each partition.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">orderBy</code></td><td class="desc">Sort rows by one or more columns, globally.</td><td class="ex"><code class="snippet">df.orderBy(col(<span class="str">"age"</span>).desc())</code></td></tr>
+          <tr><td class="method"><code class="m">sort</code></td><td class="desc">Alias of orderBy.</td><td class="ex"><code class="snippet">df.sort(<span class="str">"age"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">sortWithinPartitions</code></td><td class="desc">Sort rows inside each partition only — cheaper, no global order.</td><td class="ex"><code class="snippet">df.sortWithinPartitions(<span class="str">"age"</span>)</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-shape" id="join" data-group="join">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Shape</span>Joining DataFrames</h2>
+        <span class="cat-purpose">Combine rows from two DataFrames on a key.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">join</code></td><td class="desc">Combine rows from two DataFrames matching on a key.</td><td class="ex"><code class="snippet">df.join(other, <span class="str">"id"</span>, <span class="str">"left"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">crossJoin</code></td><td class="desc">Pair every row with every row (cartesian product).</td><td class="ex"><code class="snippet">df.crossJoin(other)</code></td></tr>
+          <tr><td class="method"><code class="m">lateralJoin</code></td><td class="desc">Join where the right side can reference the left side's columns.</td><td class="ex"><code class="snippet">df.lateralJoin(sub)</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-shape" id="set" data-group="set">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Shape</span>Set operations</h2>
+        <span class="cat-purpose">Stack or compare two DataFrames with the same shape.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">union</code></td><td class="desc">Stack rows from two DataFrames, matched by position.</td><td class="ex"><code class="snippet">df1.union(df2)</code></td></tr>
+          <tr><td class="method"><code class="m">unionByName</code></td><td class="desc">Stack rows, matched by column name instead of position.</td><td class="ex"><code class="snippet">df1.unionByName(df2)</code></td></tr>
+          <tr><td class="method"><code class="m">intersect</code></td><td class="desc">Rows present in both DataFrames.</td><td class="ex"><code class="snippet">df1.intersect(df2)</code></td></tr>
+          <tr><td class="method"><code class="m">exceptAll</code></td><td class="desc">Rows in df1 not in df2, keeping duplicates.</td><td class="ex"><code class="snippet">df1.exceptAll(df2)</code></td></tr>
+          <tr><td class="method"><code class="m">subtract</code></td><td class="desc">Rows in df1 not in df2.</td><td class="ex"><code class="snippet">df1.subtract(df2)</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-shape" id="sample" data-group="sample">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Shape</span>Sampling &amp; splitting</h2>
+        <span class="cat-purpose">Pull a random subset or split rows into parts.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">sample</code></td><td class="desc">Pull a random fraction of rows.</td><td class="ex"><code class="snippet">df.sample(0.1)</code></td></tr>
+          <tr><td class="method"><code class="m">sampleBy</code></td><td class="desc">Stratified sample with a per-key fraction.</td><td class="ex"><code class="snippet">df.sampleBy(<span class="str">"label"</span>, {0: 0.1, 1: 0.5})</code></td></tr>
+          <tr><td class="method"><code class="m">randomSplit</code></td><td class="desc">Split into random weighted parts (e.g. train/test).</td><td class="ex"><code class="snippet">train, test = df.randomSplit([0.8, 0.2])</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-io" id="collect" data-group="collect">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">I/O</span>Collecting &amp; converting</h2>
+        <span class="cat-purpose">Pull results to the driver or into another in-memory form.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">collect</code></td><td class="desc">Pull all rows to the driver as a Python list.</td><td class="ex"><code class="snippet">rows = df.collect()</code></td></tr>
+          <tr><td class="method"><code class="m">take</code></td><td class="desc">Pull the first N rows to the driver.</td><td class="ex"><code class="snippet">df.take(5)</code></td></tr>
+          <tr><td class="method"><code class="m">head</code></td><td class="desc">Same as take; defaults to 1 row.</td><td class="ex"><code class="snippet">df.head()</code></td></tr>
+          <tr><td class="method"><code class="m">first</code></td><td class="desc">Pull just the first row.</td><td class="ex"><code class="snippet">df.first()</code></td></tr>
+          <tr><td class="method"><code class="m">tail</code></td><td class="desc">Pull the last N rows to the driver.</td><td class="ex"><code class="snippet">df.tail(5)</code></td></tr>
+          <tr><td class="method"><code class="m">toPandas</code></td><td class="desc">Convert to a pandas DataFrame.</td><td class="ex"><code class="snippet">pdf = df.toPandas()</code></td></tr>
+          <tr><td class="method"><code class="m">toJSON</code></td><td class="desc">Convert each row to a JSON string.</td><td class="ex"><code class="snippet">df.toJSON().collect()</code></td></tr>
+          <tr><td class="method"><code class="m">toLocalIterator</code></td><td class="desc">Stream rows to the driver one at a time, not all at once.</td><td class="ex"><code class="snippet">for row in df.toLocalIterator(): ...</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-io" id="repartition" data-group="repartition">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">I/O</span>Repartitioning &amp; hints</h2>
+        <span class="cat-purpose">Control partition count/layout and join strategy.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">repartition</code></td><td class="desc">Change the number/layout of partitions — triggers a shuffle.</td><td class="ex"><code class="snippet">df.repartition(8, <span class="str">"id"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">coalesce</code></td><td class="desc">Reduce partition count without a full shuffle.</td><td class="ex"><code class="snippet">df.coalesce(2)</code></td></tr>
+          <tr><td class="method"><code class="m">repartitionByRange</code></td><td class="desc">Partition by sorted value ranges.</td><td class="ex"><code class="snippet">df.repartitionByRange(4, <span class="str">"age"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">hint</code></td><td class="desc">Suggest a join/execution strategy to the optimizer.</td><td class="ex"><code class="snippet">df.hint(<span class="str">"broadcast"</span>)</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-io" id="cache" data-group="cache">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">I/O</span>Caching &amp; checkpointing</h2>
+        <span class="cat-purpose">Persist intermediate results to skip recomputation.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">cache</code></td><td class="desc">Keep the DataFrame in memory after it's first computed.</td><td class="ex"><code class="snippet">df.cache().count()</code></td></tr>
+          <tr><td class="method"><code class="m">persist</code></td><td class="desc">Like cache, with a chosen storage level.</td><td class="ex"><code class="snippet">df.persist(StorageLevel.DISK_ONLY)</code></td></tr>
+          <tr><td class="method"><code class="m">unpersist</code></td><td class="desc">Remove a cached/persisted DataFrame.</td><td class="ex"><code class="snippet">df.unpersist()</code></td></tr>
+          <tr><td class="method"><code class="m">checkpoint</code></td><td class="desc">Save to disk and truncate lineage — reliable, more costly.</td><td class="ex"><code class="snippet">df.checkpoint()</code></td></tr>
+          <tr><td class="method"><code class="m">localCheckpoint</code></td><td class="desc">Like checkpoint but faster and less durable.</td><td class="ex"><code class="snippet">df.localCheckpoint()</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-compute" id="schema" data-group="schema">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Compute</span>Schema &amp; metadata</h2>
+        <span class="cat-purpose">Inspect column names, types, and structure.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">columns</code></td><td class="desc">List of column names.</td><td class="ex"><code class="snippet">df.columns</code></td></tr>
+          <tr><td class="method"><code class="m">dtypes</code></td><td class="desc">List of (name, type) pairs.</td><td class="ex"><code class="snippet">df.dtypes</code></td></tr>
+          <tr><td class="method"><code class="m">schema</code></td><td class="desc">Full StructType schema object.</td><td class="ex"><code class="snippet">df.schema</code></td></tr>
+          <tr><td class="method"><code class="m">printSchema</code></td><td class="desc">Print the schema tree to the console.</td><td class="ex"><code class="snippet">df.printSchema()</code></td></tr>
+          <tr><td class="method"><code class="m">storageLevel</code></td><td class="desc">Current cache/persist storage level.</td><td class="ex"><code class="snippet">df.storageLevel</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-compute" id="plan" data-group="plan">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Compute</span>Plan &amp; diagnostics</h2>
+        <span class="cat-purpose">Inspect the query plan and DataFrame state before running it.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">explain</code></td><td class="desc">Print the logical/physical query plan.</td><td class="ex"><code class="snippet">df.explain(True)</code></td></tr>
+          <tr><td class="method"><code class="m">isEmpty</code></td><td class="desc">Cheaply check whether the DataFrame has zero rows.</td><td class="ex"><code class="snippet">df.isEmpty()</code></td></tr>
+          <tr><td class="method"><code class="m">isLocal</code></td><td class="desc">Check whether collect() would run without a cluster job.</td><td class="ex"><code class="snippet">df.isLocal()</code></td></tr>
+          <tr><td class="method"><code class="m">isStreaming</code></td><td class="desc">Check whether the DataFrame reads from a streaming source.</td><td class="ex"><code class="snippet">df.isStreaming</code></td></tr>
+          <tr><td class="method"><code class="m">inputFiles</code></td><td class="desc">List the source files backing this DataFrame.</td><td class="ex"><code class="snippet">df.inputFiles()</code></td></tr>
+          <tr><td class="method"><code class="m">sameSemantics</code></td><td class="desc">Check whether two DataFrames have equivalent query plans.</td><td class="ex"><code class="snippet">df1.sameSemantics(df2)</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-compute" id="adv" data-group="adv">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Compute</span>Advanced / row-wise transforms</h2>
+        <span class="cat-purpose">Escape the built-in ops: custom functions, reshaping, batch UDFs.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">transform</code></td><td class="desc">Apply a custom function to the whole DataFrame, for chaining.</td><td class="ex"><code class="snippet">df.transform(add_flag_col)</code></td></tr>
+          <tr><td class="method"><code class="m">foreach</code></td><td class="desc">Run a function per row — side effects, e.g. write to an external system.</td><td class="ex"><code class="snippet">df.foreach(send_row)</code></td></tr>
+          <tr><td class="method"><code class="m">foreachPartition</code></td><td class="desc">Run a function once per partition — batched side effects.</td><td class="ex"><code class="snippet">df.foreachPartition(save_batch)</code></td></tr>
+          <tr><td class="method"><code class="m">mapInPandas</code></td><td class="desc">Apply a pandas function to batches of rows.</td><td class="ex"><code class="snippet">df.mapInPandas(func, schema)</code></td></tr>
+          <tr><td class="method"><code class="m">mapInArrow</code></td><td class="desc">Apply an Arrow-based function to batches of rows.</td><td class="ex"><code class="snippet">df.mapInArrow(func, schema)</code></td></tr>
+          <tr><td class="method"><code class="m">unpivot</code></td><td class="desc">Turn columns into rows — wide to long.</td><td class="ex"><code class="snippet">df.unpivot(<span class="str">"id"</span>, [<span class="str">"a"</span>,<span class="str">"b"</span>], <span class="str">"key"</span>, <span class="str">"value"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">transpose</code></td><td class="desc">Flip rows and columns.</td><td class="ex"><code class="snippet">df.transpose()</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-io" id="stream" data-group="stream">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">I/O</span>Streaming-specific</h2>
+        <span class="cat-purpose">Bound out-of-order lateness for streaming DataFrames.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">withWatermark</code></td><td class="desc">Bound how late data can arrive before it's dropped.</td><td class="ex"><code class="snippet">df.withWatermark(<span class="str">"ts"</span>, <span class="str">"10 minutes"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">dropDuplicatesWithinWatermark</code></td><td class="desc">Dedupe streaming rows within the watermark window.</td><td class="ex"><code class="snippet">df.dropDuplicatesWithinWatermark([<span class="str">"id"</span>])</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-io" id="write" data-group="write">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">I/O</span>Writing data out</h2>
+        <span class="cat-purpose">Send batch or streaming results to storage or tables.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">write</code></td><td class="desc">Entry point for batch writes.</td><td class="ex"><code class="snippet">df.write.parquet(<span class="str">"out/"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">writeTo</code></td><td class="desc">Writer for v2 catalog tables.</td><td class="ex"><code class="snippet">df.writeTo(<span class="str">"catalog.tbl"</span>).append()</code></td></tr>
+          <tr><td class="method"><code class="m">writeStream</code></td><td class="desc">Entry point for streaming writes.</td><td class="ex"><code class="snippet">df.writeStream.format(<span class="str">"console"</span>).start()</code></td></tr>
+          <tr><td class="method"><code class="m">mergeInto</code></td><td class="desc">Upsert rows into a target table.</td><td class="ex"><code class="snippet">df.mergeInto(<span class="str">"target"</span>, cond).whenMatchedUpdateAll().merge()</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-io" id="helper" data-group="helper">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">I/O</span>Helper accessors</h2>
+        <span class="cat-purpose">Namespaced sub-APIs hanging off the DataFrame object.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">na</code></td><td class="desc">Shortcut namespace for null-handling functions.</td><td class="ex"><code class="snippet">df.na.fill(0)</code></td></tr>
+          <tr><td class="method"><code class="m">stat</code></td><td class="desc">Shortcut namespace for statistical functions.</td><td class="ex"><code class="snippet">df.stat.corr(<span class="str">"a"</span>, <span class="str">"b"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">rdd</code></td><td class="desc">Drop down to the underlying RDD.</td><td class="ex"><code class="snippet">df.rdd.map(f)</code></td></tr>
+          <tr><td class="method"><code class="m">pandas_api</code></td><td class="desc">Use the pandas-style API on Spark (Pandas API on Spark).</td><td class="ex"><code class="snippet">df.pandas_api().head()</code></td></tr>
+          <tr><td class="method"><code class="m">plot</code></td><td class="desc">Quick plotting accessor.</td><td class="ex"><code class="snippet">df.plot.hist(<span class="str">"age"</span>)</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+  </main>
+
+  <footer>
+    Grouped functionally from the pyspark.sql.DataFrame reference (Spark 4.x docs) — the live page lists these alphabetically with no subsections; this collapses that into scannable, filterable groups.
+  </footer>
+</div>
+
+<script>
+  (function () {
+    var nav = document.getElementById('jumpNav');
+    var buttons = Array.prototype.slice.call(nav.querySelectorAll('button'));
+    var categories = Array.prototype.slice.call(document.querySelectorAll('.category'));
+    var countLabel = document.getElementById('countLabel');
+    var totalMethods = document.querySelectorAll('.category tbody tr').length;
+
+    function apply(target) {
+      buttons.forEach(function (b) {
+        b.setAttribute('aria-pressed', b.getAttribute('data-target') === target ? 'true' : 'false');
+      });
+      categories.forEach(function (c) {
+        c.hidden = target !== 'all' && c.getAttribute('data-group') !== target;
+      });
+      if (target === 'all') {
+        countLabel.textContent = categories.length + ' groups · ' + totalMethods + ' methods';
+      } else {
+        var cat = categories.filter(function (c) { return c.getAttribute('data-group') === target; })[0];
+        var n = cat ? cat.querySelectorAll('tbody tr').length : 0;
+        countLabel.textContent = n + ' methods in this group';
+        cat.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    nav.addEventListener('click', function (e) {
+      var btn = e.target.closest('button');
+      if (!btn) return;
+      apply(btn.getAttribute('data-target'));
+    });
+
+    apply('all');
+  })();
+</script>

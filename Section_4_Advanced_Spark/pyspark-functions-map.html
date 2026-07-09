@@ -1,0 +1,682 @@
+<title>PySpark sql.functions — Section Map</title>
+<style>
+  :root {
+    --paper: #eef1f0;
+    --panel: #ffffff;
+    --ink: #14181b;
+    --muted: #5b6469;
+    --line: rgba(20,24,27,0.13);
+    --accent: #b85a26;
+    --accent-ink: #ffffff;
+    --accent-2: #2f5f56;
+    --accent-2-soft: rgba(47,95,86,0.12);
+    --accent-soft: rgba(184,90,38,0.12);
+    --code-bg: rgba(20,24,27,0.05);
+    --shadow: 0 1px 2px rgba(20,24,27,0.06), 0 8px 24px -12px rgba(20,24,27,0.18);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #14181b;
+      --panel: #1b2124;
+      --ink: #e9ecec;
+      --muted: #98a3a6;
+      --line: rgba(255,255,255,0.11);
+      --accent: #e08a52;
+      --accent-ink: #171a1c;
+      --accent-2: #6fb3a0;
+      --accent-2-soft: rgba(111,179,160,0.14);
+      --accent-soft: rgba(224,138,82,0.16);
+      --code-bg: rgba(255,255,255,0.06);
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px -12px rgba(0,0,0,0.55);
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #14181b;
+    --panel: #1b2124;
+    --ink: #e9ecec;
+    --muted: #98a3a6;
+    --line: rgba(255,255,255,0.11);
+    --accent: #e08a52;
+    --accent-ink: #171a1c;
+    --accent-2: #6fb3a0;
+    --accent-2-soft: rgba(111,179,160,0.14);
+    --accent-soft: rgba(224,138,82,0.16);
+    --code-bg: rgba(255,255,255,0.06);
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px -12px rgba(0,0,0,0.55);
+  }
+  :root[data-theme="light"] {
+    --paper: #eef1f0;
+    --panel: #ffffff;
+    --ink: #14181b;
+    --muted: #5b6469;
+    --line: rgba(20,24,27,0.13);
+    --accent: #b85a26;
+    --accent-ink: #ffffff;
+    --accent-2: #2f5f56;
+    --accent-2-soft: rgba(47,95,86,0.12);
+    --accent-soft: rgba(184,90,38,0.12);
+    --code-bg: rgba(20,24,27,0.05);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); }
+  body {
+    font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.5;
+    padding: 0 0 5rem;
+  }
+  h1, h2 {
+    font-family: Iowan Old Style, Palatino Linotype, Georgia, "Times New Roman", serif;
+    font-weight: 600;
+    text-wrap: balance;
+    letter-spacing: -0.01em;
+  }
+  code, .mono { font-family: SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace; }
+  a { color: var(--accent-2); }
+
+  .wrap { max-width: 74rem; margin: 0 auto; padding: 0 1.75rem; }
+
+  header.page {
+    border-bottom: 1px solid var(--line);
+    padding: 3.25rem 0 2rem;
+    background: linear-gradient(180deg, var(--accent-soft), transparent 70%);
+  }
+  .eyebrow {
+    font-size: 0.72rem; letter-spacing: 0.11em; text-transform: uppercase;
+    color: var(--accent); font-weight: 700; margin: 0 0 0.6rem;
+  }
+  h1 { font-size: clamp(1.7rem, 3.2vw, 2.3rem); margin: 0 0 0.75rem; }
+  .dek { max-width: 44rem; color: var(--muted); font-size: 1.02rem; margin: 0 0 0.4rem; }
+  .source { font-size: 0.85rem; color: var(--muted); }
+  .source a { color: var(--muted); text-decoration-color: var(--line); }
+  .source a:hover { color: var(--accent-2); }
+
+  nav.jump {
+    display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 0.4rem;
+    padding: 0.9rem 0; margin: 0 0 0.5rem; border-bottom: 1px solid var(--line);
+    scrollbar-width: thin; position: sticky; top: 0; background: var(--paper); z-index: 5;
+  }
+  nav.jump button {
+    flex: 0 0 auto; font: inherit; font-size: 0.78rem; cursor: pointer;
+    color: var(--ink); background: var(--panel); border: 1px solid var(--line);
+    padding: 0.32rem 0.7rem; border-radius: 999px; white-space: nowrap;
+  }
+  nav.jump button:hover { border-color: var(--accent-2); color: var(--accent-2); }
+  nav.jump button[aria-pressed="true"] {
+    background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600;
+  }
+  nav.jump button.all[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+
+  main { padding-top: 1.75rem; }
+  .count { font-size: 0.82rem; color: var(--muted); margin: 0 0 1rem; }
+
+  .category {
+    border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow);
+    background: var(--panel); margin-bottom: 1.1rem; overflow: hidden; scroll-margin-top: 3.5rem;
+  }
+  .category[hidden] { display: none; }
+
+  .cat-head {
+    display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap;
+    padding: 1.1rem 1.25rem 0.9rem; border-bottom: 1px solid var(--line);
+  }
+  .cat-title { font-family: Iowan Old Style, Palatino Linotype, Georgia, serif; font-weight: 600; font-size: 1.12rem; margin: 0; }
+  .cat-purpose { color: var(--muted); font-size: 0.9rem; }
+  .cat-pill {
+    display: inline-block; font-size: 0.63rem; letter-spacing: 0.06em; text-transform: uppercase;
+    font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 999px; margin-right: 0.6rem;
+  }
+  .grp-core .cat-pill { background: var(--accent-soft); color: var(--accent); }
+  .grp-compute .cat-pill { background: var(--accent-2-soft); color: var(--accent-2); }
+  .grp-io .cat-pill { background: var(--code-bg); color: var(--muted); }
+
+  .table-scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 46rem; }
+  thead th {
+    text-align: left; font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted); font-weight: 700; padding: 0.6rem 1.25rem; border-bottom: 1px solid var(--line);
+  }
+  tbody tr { border-bottom: 1px solid var(--line); }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--code-bg); }
+  td { padding: 0.7rem 1.25rem; vertical-align: top; font-size: 0.88rem; }
+  td.method { width: 11rem; white-space: nowrap; }
+  td.desc { color: var(--muted); width: 18rem; }
+  code.m {
+    font-size: 0.8rem; background: var(--code-bg); border: 1px solid var(--line);
+    border-radius: 5px; padding: 0.1rem 0.42rem;
+  }
+  td.ex code.snippet {
+    display: inline-block; background: var(--code-bg); border: 1px solid var(--line);
+    border-radius: 5px; padding: 0.28rem 0.5rem; font-size: 0.8rem; white-space: pre-wrap; line-height: 1.4;
+  }
+  .str { color: var(--accent); }
+  .note {
+    font-size: 0.78rem; color: var(--muted); padding: 0.6rem 1.25rem; border-top: 1px solid var(--line);
+    background: var(--code-bg);
+  }
+
+  footer {
+    max-width: 74rem; margin: 2.5rem auto 0; padding: 1.25rem 1.75rem 0;
+    border-top: 1px solid var(--line); color: var(--muted); font-size: 0.82rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    tbody tr, nav.jump button { transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease; }
+  }
+</style>
+
+<header class="page">
+  <div class="wrap">
+    <p class="eyebrow">Reference map · pyspark.sql.functions</p>
+    <h1>PySpark sql.functions, by section</h1>
+    <p class="dek">The functions module ships 400+ entries across 25 categories, listed alphabetically inside each. This mirrors the doc page's own section headings, with the handful of functions from each you'll reach for most, what they do, and a typical call.</p>
+    <p class="source">Source: <a href="https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/functions.html" target="_blank" rel="noopener">spark.apache.org/.../pyspark.sql/functions.html</a></p>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav class="jump" aria-label="Filter by group" id="jumpNav">
+    <button class="all" data-target="all" aria-pressed="true">All</button>
+    <button data-target="regular">Regular</button>
+    <button data-target="null">Null/Conditional</button>
+    <button data-target="pattern">Pattern Matching</button>
+    <button data-target="sort">Sorting</button>
+    <button data-target="math">Math</button>
+    <button data-target="string">String</button>
+    <button data-target="bitwise">Bitwise</button>
+    <button data-target="datetime">Date &amp; Time</button>
+    <button data-target="hash">Hash</button>
+    <button data-target="collection">Collection</button>
+    <button data-target="array">Array</button>
+    <button data-target="struct">Struct</button>
+    <button data-target="map">Map</button>
+    <button data-target="aggregate">Aggregate</button>
+    <button data-target="window">Window</button>
+    <button data-target="explode">Explode</button>
+    <button data-target="partitioning">Partitioning</button>
+    <button data-target="csv">CSV</button>
+    <button data-target="json">JSON</button>
+    <button data-target="variant">Variant</button>
+    <button data-target="xml">XML</button>
+    <button data-target="url">URL</button>
+    <button data-target="misc">Misc</button>
+    <button data-target="spatial">Spatial</button>
+    <button data-target="udf">UDF</button>
+  </nav>
+
+  <main>
+    <p class="count" id="countLabel"></p>
+
+    <section class="category grp-core" id="regular" data-group="regular">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Core</span>Regular Functions</h2>
+        <span class="cat-purpose">The basic building blocks for referring to columns and literals.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Function</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">col</code></td><td class="desc">Reference a column by name.</td><td class="ex"><code class="snippet">col(<span class="str">"age"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">lit</code></td><td class="desc">Wrap a constant Python value as a column expression.</td><td class="ex"><code class="snippet">lit(1)</code></td></tr>
+          <tr><td class="method"><code class="m">expr</code></td><td class="desc">Build a column from a raw SQL expression string.</td><td class="ex"><code class="snippet">expr(<span class="str">"age + 1"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">column</code></td><td class="desc">Alias of col.</td><td class="ex"><code class="snippet">column(<span class="str">"age"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">broadcast</code></td><td class="desc">Hint that a small DataFrame should be broadcast in a join.</td><td class="ex"><code class="snippet">df.join(broadcast(small), <span class="str">"id"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">call_function</code></td><td class="desc">Call any SQL function (including ones with no Python wrapper) by name.</td><td class="ex"><code class="snippet">call_function(<span class="str">"abs"</span>, col(<span class="str">"x"</span>))</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-core" id="null" data-group="null">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Core</span>Null / Conditional Functions</h2>
+        <span class="cat-purpose">Branch on a value or fall back when it's null.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Function</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">when</code></td><td class="desc">If/elif/else branching per row.</td><td class="ex"><code class="snippet">when(col(<span class="str">"age"</span>)&gt;=18, <span class="str">"adult"</span>).otherwise(<span class="str">"minor"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">coalesce</code></td><td class="desc">First non-null value across a list of columns.</td><td class="ex"><code class="snippet">coalesce(col(<span class="str">"a"</span>), col(<span class="str">"b"</span>), lit(0))</code></td></tr>
+          <tr><td class="method"><code class="m">ifnull</code></td><td class="desc">Return a fallback if the value is null.</td><td class="ex"><code class="snippet">ifnull(col(<span class="str">"a"</span>), lit(0))</code></td></tr>
+          <tr><td class="method"><code class="m">nullif</code></td><td class="desc">Return null if two values are equal, else the first value.</td><td class="ex"><code class="snippet">nullif(col(<span class="str">"a"</span>), col(<span class="str">"b"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">nvl</code></td><td class="desc">SQL-style alias of ifnull.</td><td class="ex"><code class="snippet">nvl(col(<span class="str">"a"</span>), lit(0))</code></td></tr>
+          <tr><td class="method"><code class="m">nvl2</code></td><td class="desc">One value if not null, another if null.</td><td class="ex"><code class="snippet">nvl2(col(<span class="str">"a"</span>), <span class="str">"has value"</span>, <span class="str">"none"</span>)</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-core" id="pattern" data-group="pattern">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Core</span>String Pattern Matching Functions</h2>
+        <span class="cat-purpose">Boolean tests on a value's shape or null-ness.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Function</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">isnull</code></td><td class="desc">Test whether a column value is null.</td><td class="ex"><code class="snippet">isnull(col(<span class="str">"age"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">isnan</code></td><td class="desc">Test whether a numeric value is NaN.</td><td class="ex"><code class="snippet">isnan(col(<span class="str">"score"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">like</code></td><td class="desc">SQL LIKE pattern match (% and _ wildcards).</td><td class="ex"><code class="snippet">col(<span class="str">"name"</span>).like(<span class="str">"A%"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">rlike</code></td><td class="desc">Regex pattern match.</td><td class="ex"><code class="snippet">col(<span class="str">"name"</span>).rlike(<span class="str">"^A.*"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">ilike</code></td><td class="desc">Case-insensitive LIKE match.</td><td class="ex"><code class="snippet">col(<span class="str">"name"</span>).ilike(<span class="str">"a%"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">regexp_like</code></td><td class="desc">SQL-style regex boolean test.</td><td class="ex"><code class="snippet">regexp_like(col(<span class="str">"name"</span>), lit(<span class="str">"^A"</span>))</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-core" id="sort" data-group="sort">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Core</span>Sorting Functions</h2>
+        <span class="cat-purpose">Set sort direction and where nulls land, inside orderBy/sort.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Function</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">asc</code></td><td class="desc">Ascending sort.</td><td class="ex"><code class="snippet">df.orderBy(asc(<span class="str">"age"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">desc</code></td><td class="desc">Descending sort.</td><td class="ex"><code class="snippet">df.orderBy(desc(<span class="str">"age"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">asc_nulls_first</code></td><td class="desc">Ascending, with nulls sorted first.</td><td class="ex"><code class="snippet">df.orderBy(asc_nulls_first(<span class="str">"age"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">desc_nulls_last</code></td><td class="desc">Descending, with nulls sorted last.</td><td class="ex"><code class="snippet">df.orderBy(desc_nulls_last(<span class="str">"age"</span>))</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-compute" id="math" data-group="math">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Compute</span>Math Functions</h2>
+        <span class="cat-purpose">Arithmetic and numeric operations, per row.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Function</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">abs</code></td><td class="desc">Absolute value.</td><td class="ex"><code class="snippet">abs(col(<span class="str">"delta"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">round</code></td><td class="desc">Round to N decimal places.</td><td class="ex"><code class="snippet">round(col(<span class="str">"price"</span>), 2)</code></td></tr>
+          <tr><td class="method"><code class="m">ceil</code></td><td class="desc">Round up to nearest integer.</td><td class="ex"><code class="snippet">ceil(col(<span class="str">"price"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">floor</code></td><td class="desc">Round down to nearest integer.</td><td class="ex"><code class="snippet">floor(col(<span class="str">"price"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">sqrt</code></td><td class="desc">Square root.</td><td class="ex"><code class="snippet">sqrt(col(<span class="str">"area"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">pow</code></td><td class="desc">Raise to a power.</td><td class="ex"><code class="snippet">pow(col(<span class="str">"x"</span>), 2)</code></td></tr>
+          <tr><td class="method"><code class="m">greatest</code></td><td class="desc">Largest value across several columns, per row.</td><td class="ex"><code class="snippet">greatest(col(<span class="str">"a"</span>), col(<span class="str">"b"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">least</code></td><td class="desc">Smallest value across several columns, per row.</td><td class="ex"><code class="snippet">least(col(<span class="str">"a"</span>), col(<span class="str">"b"</span>))</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-compute" id="string" data-group="string">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Compute</span>String Functions</h2>
+        <span class="cat-purpose">Build, clean, and pick apart text values.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Function</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">concat_ws</code></td><td class="desc">Join several columns into one string with a separator.</td><td class="ex"><code class="snippet">concat_ws(<span class="str">"-"</span>, col(<span class="str">"y"</span>), col(<span class="str">"m"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">upper</code> / <code class="m">lower</code></td><td class="desc">Change case.</td><td class="ex"><code class="snippet">upper(col(<span class="str">"name"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">trim</code></td><td class="desc">Strip leading/trailing whitespace.</td><td class="ex"><code class="snippet">trim(col(<span class="str">"name"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">length</code></td><td class="desc">Character length of a string.</td><td class="ex"><code class="snippet">length(col(<span class="str">"name"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">substring</code></td><td class="desc">Extract a substring by position and length.</td><td class="ex"><code class="snippet">substring(col(<span class="str">"code"</span>), 1, 3)</code></td></tr>
+          <tr><td class="method"><code class="m">split</code></td><td class="desc">Split a string into an array by a delimiter/regex.</td><td class="ex"><code class="snippet">split(col(<span class="str">"csv"</span>), <span class="str">","</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">regexp_replace</code></td><td class="desc">Replace regex matches with another string.</td><td class="ex"><code class="snippet">regexp_replace(col(<span class="str">"phone"</span>), <span class="str">"[^0-9]"</span>, <span class="str">""</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">initcap</code></td><td class="desc">Capitalize the first letter of each word.</td><td class="ex"><code class="snippet">initcap(col(<span class="str">"name"</span>))</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-compute" id="bitwise" data-group="bitwise">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Compute</span>Bitwise Functions</h2>
+        <span class="cat-purpose">Operate on the binary bits of integer values.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Function</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">bit_count</code></td><td class="desc">Count set (1) bits.</td><td class="ex"><code class="snippet">bit_count(col(<span class="str">"flags"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">shiftleft</code></td><td class="desc">Left-shift bits by N places.</td><td class="ex"><code class="snippet">shiftleft(col(<span class="str">"x"</span>), 2)</code></td></tr>
+          <tr><td class="method"><code class="m">shiftright</code></td><td class="desc">Right-shift bits by N places.</td><td class="ex"><code class="snippet">shiftright(col(<span class="str">"x"</span>), 2)</code></td></tr>
+          <tr><td class="method"><code class="m">bitwise_not</code></td><td class="desc">Bitwise NOT (invert all bits).</td><td class="ex"><code class="snippet">bitwise_not(col(<span class="str">"flags"</span>))</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-compute" id="datetime" data-group="datetime">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Compute</span>Date and Time Functions</h2>
+        <span class="cat-purpose">Build, shift, format, and extract parts of dates/timestamps.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Function</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">current_date</code></td><td class="desc">Today's date.</td><td class="ex"><code class="snippet">current_date()</code></td></tr>
+          <tr><td class="method"><code class="m">current_timestamp</code></td><td class="desc">Current instant, with time.</td><td class="ex"><code class="snippet">current_timestamp()</code></td></tr>
+          <tr><td class="method"><code class="m">date_add</code></td><td class="desc">Add N days to a date.</td><td class="ex"><code class="snippet">date_add(col(<span class="str">"d"</span>), 7)</code></td></tr>
+          <tr><td class="method"><code class="m">datediff</code></td><td class="desc">Days between two dates.</td><td class="ex"><code class="snippet">datediff(col(<span class="str">"end"</span>), col(<span class="str">"start"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">date_format</code></td><td class="desc">Format a date/timestamp as a string.</td><td class="ex"><code class="snippet">date_format(col(<span class="str">"ts"</span>), <span class="str">"yyyy-MM-dd"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">to_date</code></td><td class="desc">Parse a string into a date.</td><td class="ex"><code class="snippet">to_date(col(<span class="str">"s"</span>), <span class="str">"yyyy-MM-dd"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">year</code> / <code class="m">month</code></td><td class="desc">Extract the year or month part.</td><td class="ex"><code class="snippet">year(col(<span class="str">"ts"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">window</code></td><td class="desc">Bucket timestamps into fixed time windows.</td><td class="ex"><code class="snippet">window(col(<span class="str">"ts"</span>), <span class="str">"1 hour"</span>)</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-compute" id="hash" data-group="hash">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Compute</span>Hash Functions</h2>
+        <span class="cat-purpose">Fingerprint a value for dedup, sharding, or comparison.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Function</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">md5</code></td><td class="desc">MD5 hash, as a hex string.</td><td class="ex"><code class="snippet">md5(col(<span class="str">"payload"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">sha2</code></td><td class="desc">SHA-2 hash at a chosen bit length.</td><td class="ex"><code class="snippet">sha2(col(<span class="str">"payload"</span>), 256)</code></td></tr>
+          <tr><td class="method"><code class="m">hash</code></td><td class="desc">Fast non-cryptographic hash of one or more columns.</td><td class="ex"><code class="snippet">hash(col(<span class="str">"id"</span>), col(<span class="str">"name"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">xxhash64</code></td><td class="desc">64-bit xxHash, common for partitioning/bucketing.</td><td class="ex"><code class="snippet">xxhash64(col(<span class="str">"id"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">crc32</code></td><td class="desc">CRC32 checksum.</td><td class="ex"><code class="snippet">crc32(col(<span class="str">"payload"</span>))</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-compute" id="collection" data-group="collection">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Compute</span>Collection Functions</h2>
+        <span class="cat-purpose">Higher-order operations that apply across an array/map's elements.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Function</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">size</code></td><td class="desc">Number of elements in an array or map.</td><td class="ex"><code class="snippet">size(col(<span class="str">"tags"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">filter</code></td><td class="desc">Keep array elements matching a lambda condition.</td><td class="ex"><code class="snippet">filter(col(<span class="str">"nums"</span>), lambda x: x &gt; 0)</code></td></tr>
+          <tr><td class="method"><code class="m">transform</code></td><td class="desc">Apply a lambda to every array element.</td><td class="ex"><code class="snippet">transform(col(<span class="str">"nums"</span>), lambda x: x * 2)</code></td></tr>
+          <tr><td class="method"><code class="m">exists</code></td><td class="desc">True if any array element matches a lambda condition.</td><td class="ex"><code class="snippet">exists(col(<span class="str">"nums"</span>), lambda x: x &lt; 0)</code></td></tr>
+          <tr><td class="method"><code class="m">reduce</code></td><td class="desc">Fold an array down to one value with a lambda.</td><td class="ex"><code class="snippet">reduce(col(<span class="str">"nums"</span>), lit(0), lambda a,b: a+b)</code></td></tr>
+          <tr><td class="method"><code class="m">concat</code></td><td class="desc">Concatenate arrays or strings.</td><td class="ex"><code class="snippet">concat(col(<span class="str">"a"</span>), col(<span class="str">"b"</span>))</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-compute" id="array" data-group="array">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Compute</span>Array Functions</h2>
+        <span class="cat-purpose">Construct and query array-typed columns directly.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Function</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">array</code></td><td class="desc">Build an array from columns/literals.</td><td class="ex"><code class="snippet">array(col(<span class="str">"a"</span>), col(<span class="str">"b"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">array_contains</code></td><td class="desc">Test whether an array contains a value.</td><td class="ex"><code class="snippet">array_contains(col(<span class="str">"tags"</span>), <span class="str">"vip"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">array_distinct</code></td><td class="desc">Deduplicate elements within an array.</td><td class="ex"><code class="snippet">array_distinct(col(<span class="str">"tags"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">array_join</code></td><td class="desc">Join array elements into a delimited string.</td><td class="ex"><code class="snippet">array_join(col(<span class="str">"tags"</span>), <span class="str">","</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">sort_array</code></td><td class="desc">Sort elements within an array.</td><td class="ex"><code class="snippet">sort_array(col(<span class="str">"nums"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">slice</code></td><td class="desc">Take a sub-range of an array.</td><td class="ex"><code class="snippet">slice(col(<span class="str">"nums"</span>), 1, 3)</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-compute" id="struct" data-group="struct">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Compute</span>Struct Functions</h2>
+        <span class="cat-purpose">Bundle several columns into one nested struct column.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Function</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">struct</code></td><td class="desc">Combine columns into a struct, field names taken from the columns.</td><td class="ex"><code class="snippet">struct(col(<span class="str">"first"</span>), col(<span class="str">"last"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">named_struct</code></td><td class="desc">Combine values into a struct with explicit field names.</td><td class="ex"><code class="snippet">named_struct(<span class="str">"f"</span>, col(<span class="str">"first"</span>), <span class="str">"l"</span>, col(<span class="str">"last"</span>))</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-compute" id="map" data-group="map">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Compute</span>Map Functions</h2>
+        <span class="cat-purpose">Construct and query key/value map-typed columns.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Function</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">create_map</code></td><td class="desc">Build a map from alternating key/value columns.</td><td class="ex"><code class="snippet">create_map(lit(<span class="str">"k"</span>), col(<span class="str">"v"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">map_keys</code></td><td class="desc">Array of a map's keys.</td><td class="ex"><code class="snippet">map_keys(col(<span class="str">"props"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">map_values</code></td><td class="desc">Array of a map's values.</td><td class="ex"><code class="snippet">map_values(col(<span class="str">"props"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">map_contains_key</code></td><td class="desc">Test whether a map has a given key.</td><td class="ex"><code class="snippet">map_contains_key(col(<span class="str">"props"</span>), <span class="str">"size"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">map_from_arrays</code></td><td class="desc">Zip a keys array and a values array into a map.</td><td class="ex"><code class="snippet">map_from_arrays(col(<span class="str">"ks"</span>), col(<span class="str">"vs"</span>))</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-compute" id="aggregate" data-group="aggregate">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Compute</span>Aggregate Functions</h2>
+        <span class="cat-purpose">Reduce many rows to one value — used inside agg()/groupBy().agg().</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Function</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">count</code></td><td class="desc">Count non-null values (or rows, with count(*)).</td><td class="ex"><code class="snippet">df.agg(count(<span class="str">"id"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">sum</code></td><td class="desc">Sum a column.</td><td class="ex"><code class="snippet">df.agg(sum(<span class="str">"amount"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">avg</code></td><td class="desc">Mean of a column.</td><td class="ex"><code class="snippet">df.agg(avg(<span class="str">"age"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">min</code> / <code class="m">max</code></td><td class="desc">Smallest/largest value.</td><td class="ex"><code class="snippet">df.agg(max(<span class="str">"score"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">count_distinct</code></td><td class="desc">Count distinct values.</td><td class="ex"><code class="snippet">df.agg(count_distinct(<span class="str">"user_id"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">collect_list</code></td><td class="desc">Gather all values per group into an array (with duplicates).</td><td class="ex"><code class="snippet">df.groupBy(<span class="str">"dept"</span>).agg(collect_list(<span class="str">"name"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">collect_set</code></td><td class="desc">Gather distinct values per group into an array.</td><td class="ex"><code class="snippet">df.groupBy(<span class="str">"dept"</span>).agg(collect_set(<span class="str">"name"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">stddev</code></td><td class="desc">Sample standard deviation.</td><td class="ex"><code class="snippet">df.agg(stddev(<span class="str">"score"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">percentile_approx</code></td><td class="desc">Approximate percentile, cheap on big data.</td><td class="ex"><code class="snippet">df.agg(percentile_approx(<span class="str">"age"</span>, 0.5))</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-compute" id="window" data-group="window">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Compute</span>Window Functions</h2>
+        <span class="cat-purpose">Rank or look across neighboring rows — used with .over(windowSpec).</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Function</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">row_number</code></td><td class="desc">Sequential row number within a window, no ties.</td><td class="ex"><code class="snippet">row_number().over(w)</code></td></tr>
+          <tr><td class="method"><code class="m">rank</code></td><td class="desc">Rank within a window, with gaps after ties.</td><td class="ex"><code class="snippet">rank().over(w)</code></td></tr>
+          <tr><td class="method"><code class="m">dense_rank</code></td><td class="desc">Rank within a window, no gaps after ties.</td><td class="ex"><code class="snippet">dense_rank().over(w)</code></td></tr>
+          <tr><td class="method"><code class="m">lag</code></td><td class="desc">Value from N rows before the current row.</td><td class="ex"><code class="snippet">lag(<span class="str">"amount"</span>, 1).over(w)</code></td></tr>
+          <tr><td class="method"><code class="m">lead</code></td><td class="desc">Value from N rows after the current row.</td><td class="ex"><code class="snippet">lead(<span class="str">"amount"</span>, 1).over(w)</code></td></tr>
+          <tr><td class="method"><code class="m">ntile</code></td><td class="desc">Bucket rows into N equal-sized groups.</td><td class="ex"><code class="snippet">ntile(4).over(w)</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-compute" id="explode" data-group="explode">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">Compute</span>Explode Functions</h2>
+        <span class="cat-purpose">Turn array/map elements into their own rows.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Function</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">explode</code></td><td class="desc">One output row per array/map element, drops rows with empty/null.</td><td class="ex"><code class="snippet">df.select(explode(col(<span class="str">"tags"</span>)))</code></td></tr>
+          <tr><td class="method"><code class="m">explode_outer</code></td><td class="desc">Like explode, but keeps a null row for empty/null arrays.</td><td class="ex"><code class="snippet">df.select(explode_outer(col(<span class="str">"tags"</span>)))</code></td></tr>
+          <tr><td class="method"><code class="m">posexplode</code></td><td class="desc">Explode with the element's position included.</td><td class="ex"><code class="snippet">df.select(posexplode(col(<span class="str">"tags"</span>)))</code></td></tr>
+          <tr><td class="method"><code class="m">inline</code></td><td class="desc">Explode an array of structs into rows and columns.</td><td class="ex"><code class="snippet">df.select(inline(col(<span class="str">"records"</span>)))</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-io" id="partitioning" data-group="partitioning">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">I/O</span>Partitioning Functions</h2>
+        <span class="cat-purpose">Bucket a table by a transformed column — used in writeTo().partitionedBy().</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Function</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">partitioning.years</code></td><td class="desc">Partition by year of a date/timestamp.</td><td class="ex"><code class="snippet">df.writeTo(<span class="str">"t"</span>).partitionedBy(years(<span class="str">"ts"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">partitioning.months</code></td><td class="desc">Partition by year+month.</td><td class="ex"><code class="snippet">partitionedBy(months(<span class="str">"ts"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">partitioning.days</code></td><td class="desc">Partition by calendar day.</td><td class="ex"><code class="snippet">partitionedBy(days(<span class="str">"ts"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">partitioning.bucket</code></td><td class="desc">Hash-bucket into N buckets.</td><td class="ex"><code class="snippet">partitionedBy(bucket(16, <span class="str">"id"</span>))</code></td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">Only meaningful for v2 catalog tables (writeTo) — niche outside that.</p>
+    </section>
+
+    <section class="category grp-io" id="csv" data-group="csv">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">I/O</span>CSV Functions</h2>
+        <span class="cat-purpose">Parse or produce CSV text within a column, not a whole file.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Function</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">from_csv</code></td><td class="desc">Parse a CSV string column into a struct.</td><td class="ex"><code class="snippet">from_csv(col(<span class="str">"line"</span>), <span class="str">"a INT, b STRING"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">to_csv</code></td><td class="desc">Serialize a struct column into a CSV string.</td><td class="ex"><code class="snippet">to_csv(col(<span class="str">"rec"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">schema_of_csv</code></td><td class="desc">Infer the schema of a sample CSV string.</td><td class="ex"><code class="snippet">schema_of_csv(lit(<span class="str">"1,foo"</span>))</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-io" id="json" data-group="json">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">I/O</span>JSON Functions</h2>
+        <span class="cat-purpose">Parse or produce JSON text within a column.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Function</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">from_json</code></td><td class="desc">Parse a JSON string column into a struct/array/map.</td><td class="ex"><code class="snippet">from_json(col(<span class="str">"raw"</span>), schema)</code></td></tr>
+          <tr><td class="method"><code class="m">to_json</code></td><td class="desc">Serialize a struct/array/map column into a JSON string.</td><td class="ex"><code class="snippet">to_json(col(<span class="str">"rec"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">get_json_object</code></td><td class="desc">Pull one value out of a JSON string by path, no schema needed.</td><td class="ex"><code class="snippet">get_json_object(col(<span class="str">"raw"</span>), <span class="str">"$.id"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">json_tuple</code></td><td class="desc">Pull several top-level fields out of a JSON string at once.</td><td class="ex"><code class="snippet">json_tuple(col(<span class="str">"raw"</span>), <span class="str">"id"</span>, <span class="str">"name"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">schema_of_json</code></td><td class="desc">Infer the schema of a sample JSON string.</td><td class="ex"><code class="snippet">schema_of_json(lit(<span class="str">'{"a":1}'</span>))</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-io" id="variant" data-group="variant">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">I/O</span>Variant Functions</h2>
+        <span class="cat-purpose">Work with Spark's semi-structured VARIANT type (schema-less JSON-like values).</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Function</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">parse_json</code></td><td class="desc">Parse a JSON string into a VARIANT column.</td><td class="ex"><code class="snippet">parse_json(col(<span class="str">"raw"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">variant_get</code></td><td class="desc">Extract a typed value from a VARIANT by path.</td><td class="ex"><code class="snippet">variant_get(col(<span class="str">"v"</span>), <span class="str">"$.id"</span>, <span class="str">"int"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">try_variant_get</code></td><td class="desc">Like variant_get, returns null instead of erroring on mismatch.</td><td class="ex"><code class="snippet">try_variant_get(col(<span class="str">"v"</span>), <span class="str">"$.id"</span>, <span class="str">"int"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">is_variant_null</code></td><td class="desc">Test whether a VARIANT value is JSON null.</td><td class="ex"><code class="snippet">is_variant_null(col(<span class="str">"v"</span>))</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-io" id="xml" data-group="xml">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">I/O</span>XML Functions</h2>
+        <span class="cat-purpose">Parse or query XML text within a column.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Function</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">from_xml</code></td><td class="desc">Parse an XML string column into a struct.</td><td class="ex"><code class="snippet">from_xml(col(<span class="str">"raw"</span>), schema)</code></td></tr>
+          <tr><td class="method"><code class="m">to_xml</code></td><td class="desc">Serialize a struct column into an XML string.</td><td class="ex"><code class="snippet">to_xml(col(<span class="str">"rec"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">xpath</code></td><td class="desc">Evaluate an XPath expression, returns an array of matches.</td><td class="ex"><code class="snippet">xpath(col(<span class="str">"xml"</span>), <span class="str">"a/b/text()"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">xpath_string</code></td><td class="desc">Evaluate an XPath expression, returns a single string.</td><td class="ex"><code class="snippet">xpath_string(col(<span class="str">"xml"</span>), <span class="str">"a/b"</span>)</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-io" id="url" data-group="url">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">I/O</span>URL Functions</h2>
+        <span class="cat-purpose">Parse or encode URL strings.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Function</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">parse_url</code></td><td class="desc">Pull a part (host, query param, etc.) out of a URL string.</td><td class="ex"><code class="snippet">parse_url(col(<span class="str">"url"</span>), <span class="str">"HOST"</span>)</code></td></tr>
+          <tr><td class="method"><code class="m">url_encode</code></td><td class="desc">Percent-encode a string for use in a URL.</td><td class="ex"><code class="snippet">url_encode(col(<span class="str">"q"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">url_decode</code></td><td class="desc">Decode a percent-encoded URL string.</td><td class="ex"><code class="snippet">url_decode(col(<span class="str">"q"</span>))</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-io" id="misc" data-group="misc">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">I/O</span>Miscellaneous Functions</h2>
+        <span class="cat-purpose">Runtime info, IDs, and everything that doesn't fit elsewhere.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Function</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">monotonically_increasing_id</code></td><td class="desc">Generate a unique, increasing (but not contiguous) row ID.</td><td class="ex"><code class="snippet">df.withColumn(<span class="str">"id"</span>, monotonically_increasing_id())</code></td></tr>
+          <tr><td class="method"><code class="m">input_file_name</code></td><td class="desc">Name of the source file a row came from.</td><td class="ex"><code class="snippet">df.withColumn(<span class="str">"src"</span>, input_file_name())</code></td></tr>
+          <tr><td class="method"><code class="m">spark_partition_id</code></td><td class="desc">Which partition a row currently lives in.</td><td class="ex"><code class="snippet">df.withColumn(<span class="str">"part"</span>, spark_partition_id())</code></td></tr>
+          <tr><td class="method"><code class="m">typeof</code></td><td class="desc">Runtime SQL type name of a value.</td><td class="ex"><code class="snippet">typeof(col(<span class="str">"x"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">uuid</code></td><td class="desc">Generate a random UUID string.</td><td class="ex"><code class="snippet">df.withColumn(<span class="str">"uid"</span>, uuid())</code></td></tr>
+          <tr><td class="method"><code class="m">assert_true</code></td><td class="desc">Raise an error if a condition is false for any row.</td><td class="ex"><code class="snippet">assert_true(col(<span class="str">"age"</span>) &gt;= 0)</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-io" id="spatial" data-group="spatial">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">I/O</span>Spatial / Geometry Functions</h2>
+        <span class="cat-purpose">Geospatial geometry values (WKB) — recent, niche addition.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Function</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">st_geomfromwkb</code></td><td class="desc">Parse well-known-binary bytes into a geometry value.</td><td class="ex"><code class="snippet">st_geomfromwkb(col(<span class="str">"wkb"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">st_asbinary</code></td><td class="desc">Serialize a geometry value back to WKB bytes.</td><td class="ex"><code class="snippet">st_asbinary(col(<span class="str">"geom"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">st_srid</code></td><td class="desc">Get a geometry's spatial reference ID.</td><td class="ex"><code class="snippet">st_srid(col(<span class="str">"geom"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">st_setsrid</code></td><td class="desc">Set a geometry's spatial reference ID.</td><td class="ex"><code class="snippet">st_setsrid(col(<span class="str">"geom"</span>), 4326)</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="category grp-io" id="udf" data-group="udf">
+      <div class="cat-head">
+        <h2 class="cat-title"><span class="cat-pill">I/O</span>UDF Functions</h2>
+        <span class="cat-purpose">Wrap your own Python code as a callable column function.</span>
+      </div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Function</th><th>What it does</th><th>Typical call</th></tr></thead>
+        <tbody>
+          <tr><td class="method"><code class="m">udf</code></td><td class="desc">Register a plain Python function as a row-at-a-time UDF.</td><td class="ex"><code class="snippet">my_udf = udf(lambda x: x.upper())</code></td></tr>
+          <tr><td class="method"><code class="m">pandas_udf</code></td><td class="desc">Register a vectorized UDF operating on pandas Series (much faster than udf).</td><td class="ex"><code class="snippet">@pandas_udf(<span class="str">"double"</span>)<br>def f(s): return s * 2</code></td></tr>
+          <tr><td class="method"><code class="m">call_udf</code></td><td class="desc">Call a UDF already registered by name.</td><td class="ex"><code class="snippet">call_udf(<span class="str">"my_udf"</span>, col(<span class="str">"x"</span>))</code></td></tr>
+          <tr><td class="method"><code class="m">udtf</code></td><td class="desc">Register a table-valued UDF that returns multiple rows/columns.</td><td class="ex"><code class="snippet">@udtf(returnType=<span class="str">"id INT"</span>)<br>class MyUDTF: ...</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+  </main>
+
+  <footer>
+    Mirrors the real section headings on the pyspark.sql.functions reference page. Each section runs longer in the docs (400+ functions total, alphabetical within each section) — this shows the ones you'll reach for most often.
+  </footer>
+</div>
+
+<script>
+  (function () {
+    var nav = document.getElementById('jumpNav');
+    var buttons = Array.prototype.slice.call(nav.querySelectorAll('button'));
+    var categories = Array.prototype.slice.call(document.querySelectorAll('.category'));
+    var countLabel = document.getElementById('countLabel');
+    var totalMethods = document.querySelectorAll('.category tbody tr').length;
+
+    function apply(target) {
+      buttons.forEach(function (b) {
+        b.setAttribute('aria-pressed', b.getAttribute('data-target') === target ? 'true' : 'false');
+      });
+      categories.forEach(function (c) {
+        c.hidden = target !== 'all' && c.getAttribute('data-group') !== target;
+      });
+      if (target === 'all') {
+        countLabel.textContent = categories.length + ' groups · ' + totalMethods + ' example functions shown';
+      } else {
+        var cat = categories.filter(function (c) { return c.getAttribute('data-group') === target; })[0];
+        var n = cat ? cat.querySelectorAll('tbody tr').length : 0;
+        countLabel.textContent = n + ' functions shown in this group';
+        cat.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    nav.addEventListener('click', function (e) {
+      var btn = e.target.closest('button');
+      if (!btn) return;
+      apply(btn.getAttribute('data-target'));
+    });
+
+    apply('all');
+  })();
+</script>

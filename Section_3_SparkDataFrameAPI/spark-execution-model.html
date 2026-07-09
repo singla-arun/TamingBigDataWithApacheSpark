@@ -1,0 +1,914 @@
+<title>Partitions, Executors, Shuffle</title>
+<style>
+  :root {
+    --bg: #0f1419;
+    --surface: #171d24;
+    --surface-2: #1f2731;
+    --surface-3: #263040;
+    --hairline: #2a3340;
+    --ink: #e6ebf0;
+    --ink-dim: #96a3b3;
+    --ink-faint: #5c6a7a;
+    --line-read: #4fb0ff;
+    --line-read-dim: #1f3a52;
+    --line-narrow: #3ecf8e;
+    --line-narrow-dim: #1c3a2c;
+    --line-shuffle: #f0a83c;
+    --line-shuffle-dim: #453116;
+    --line-result: #e8608a;
+    --line-result-dim: #401f2c;
+    --code-bg: #0c1015;
+    --shadow: 0 1px 0 rgba(0,0,0,0.4);
+  }
+
+  :root[data-theme="light"] {
+    --bg: #f4f6f8;
+    --surface: #ffffff;
+    --surface-2: #eef1f4;
+    --surface-3: #e4e8ec;
+    --hairline: #d7dde3;
+    --ink: #182129;
+    --ink-dim: #55626f;
+    --ink-faint: #8996a3;
+    --line-read: #0f6fb8;
+    --line-read-dim: #dcedfa;
+    --line-narrow: #16875a;
+    --line-narrow-dim: #dbf1e6;
+    --line-shuffle: #b06a10;
+    --line-shuffle-dim: #f7e7d0;
+    --line-result: #b7305a;
+    --line-result-dim: #f9dee6;
+    --code-bg: #eef1f4;
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --surface-2: #eef1f4;
+      --surface-3: #e4e8ec;
+      --hairline: #d7dde3;
+      --ink: #182129;
+      --ink-dim: #55626f;
+      --ink-faint: #8996a3;
+      --line-read: #0f6fb8;
+      --line-read-dim: #dcedfa;
+      --line-narrow: #16875a;
+      --line-narrow-dim: #dbf1e6;
+      --line-shuffle: #b06a10;
+      --line-shuffle-dim: #f7e7d0;
+      --line-result: #b7305a;
+      --line-result-dim: #f9dee6;
+      --code-bg: #eef1f4;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", ui-sans-serif, sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--line-shuffle-dim); color: var(--ink); }
+
+  .mono {
+    font-family: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+  }
+
+  a { color: var(--line-read); }
+
+  /* ---------- legend rail ---------- */
+  .legend-rail {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    gap: 0;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--hairline);
+    overflow-x: auto;
+  }
+  .legend-rail__inner {
+    display: flex;
+    gap: 22px;
+    margin: 0 auto;
+    padding: 10px 24px;
+    max-width: 920px;
+    width: 100%;
+  }
+  .legend-chip {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    letter-spacing: .02em;
+    color: var(--ink-dim);
+    white-space: nowrap;
+  }
+  .legend-dot { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+
+  /* ---------- shell ---------- */
+  .shell { max-width: 920px; margin: 0 auto; padding: 0 24px 120px; }
+
+  header.hero {
+    padding: 64px 0 40px;
+    border-bottom: 1px solid var(--hairline);
+    margin-bottom: 40px;
+  }
+  .eyebrow {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    color: var(--ink-faint);
+    font-weight: 600;
+    margin: 0 0 14px;
+  }
+  h1 {
+    font-size: 40px;
+    line-height: 1.12;
+    letter-spacing: -0.015em;
+    margin: 0 0 18px;
+    text-wrap: balance;
+    font-weight: 700;
+  }
+  .dek {
+    font-size: 18px;
+    color: var(--ink-dim);
+    max-width: 62ch;
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+  section { margin-bottom: 56px; scroll-margin-top: 66px; }
+  section > .stage-tag { margin-bottom: 10px; }
+  h2 {
+    font-size: 24px;
+    letter-spacing: -0.01em;
+    margin: 0 0 6px;
+    text-wrap: balance;
+    scroll-margin-top: 66px;
+  }
+  h2 .h-num {
+    display: inline-block;
+    color: var(--ink-faint);
+    font-family: ui-monospace, monospace;
+    font-size: 17px;
+    font-weight: 500;
+    margin-right: 10px;
+  }
+  h3 {
+    font-size: 16px;
+    margin: 28px 0 10px;
+    color: var(--ink);
+  }
+  p { margin: 0 0 14px; max-width: 68ch; color: var(--ink); }
+  p.lede { color: var(--ink-dim); font-size: 15.5px; }
+  ul, ol { max-width: 66ch; padding-left: 22px; margin: 0 0 14px; }
+  li { margin-bottom: 6px; }
+  strong { color: var(--ink); font-weight: 600; }
+  code.mono {
+    background: var(--code-bg);
+    border: 1px solid var(--hairline);
+    border-radius: 4px;
+    padding: .1em .38em;
+    font-size: .87em;
+  }
+
+  .stage-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    font-weight: 700;
+    padding: 4px 10px 4px 8px;
+    border-radius: 100px;
+  }
+  .stage-tag .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .stage-tag--read { background: var(--line-read-dim); color: var(--line-read); }
+  .stage-tag--narrow { background: var(--line-narrow-dim); color: var(--line-narrow); }
+  .stage-tag--shuffle { background: var(--line-shuffle-dim); color: var(--line-shuffle); }
+  .stage-tag--result { background: var(--line-result-dim); color: var(--line-result); }
+
+  /* ---------- table of contents ---------- */
+  .toc {
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: 12px;
+    padding: 8px 8px;
+    margin-bottom: 48px;
+  }
+  .toc-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    font-weight: 700;
+    color: var(--ink-faint);
+    padding: 10px 14px 6px;
+  }
+  .toc ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-width: none;
+    columns: 2;
+    column-gap: 8px;
+  }
+  .toc li { margin: 0; break-inside: avoid; }
+  .toc a {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    padding: 7px 14px;
+    border-radius: 7px;
+    color: var(--ink-dim);
+    text-decoration: none;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  .toc a:hover { background: var(--surface-2); color: var(--ink); }
+  .toc .n {
+    font-family: ui-monospace, monospace;
+    font-size: 12.5px;
+    color: var(--ink-faint);
+    flex: none;
+    width: 1.4em;
+  }
+  @media (max-width: 640px) {
+    .toc ol { columns: 1; }
+  }
+
+  /* ---------- code panel ---------- */
+  .code-panel {
+    background: var(--code-bg);
+    border: 1px solid var(--hairline);
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 18px 0 8px;
+  }
+  .code-panel__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--hairline);
+    font-size: 11.5px;
+    color: var(--ink-faint);
+    letter-spacing: .04em;
+  }
+  .code-panel pre {
+    margin: 0;
+    padding: 16px 18px;
+    overflow-x: auto;
+    font-size: 13.5px;
+    line-height: 1.65;
+  }
+  .code-panel .c-kw { color: var(--line-shuffle); }
+  .code-panel .c-str { color: var(--line-narrow); }
+  .code-panel .c-fn { color: var(--line-read); }
+  .code-panel .c-cm { color: var(--ink-faint); font-style: italic; }
+
+  /* ---------- diagram frame ---------- */
+  .diagram {
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: 12px;
+    padding: 22px 20px 18px;
+    margin: 18px 0 6px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .diagram-caption {
+    font-size: 12.5px;
+    color: var(--ink-faint);
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--hairline);
+  }
+  .diagram-caption .mono { color: var(--ink-dim); }
+
+  /* ---------- callouts ---------- */
+  .callout {
+    border-left: 3px solid var(--line-shuffle);
+    background: var(--surface);
+    border-radius: 0 8px 8px 0;
+    padding: 14px 18px;
+    margin: 18px 0;
+  }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout .callout-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .09em;
+    font-weight: 700;
+    color: var(--line-shuffle);
+    margin-bottom: 6px;
+  }
+
+  /* ---------- two-col table-ish list ---------- */
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--hairline);
+    border: 1px solid var(--hairline);
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 18px 0;
+  }
+  .compare > div { background: var(--surface); padding: 16px 18px; }
+  .compare h4 {
+    margin: 0 0 10px;
+    font-size: 12.5px;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+  }
+  .compare .narrow h4 { color: var(--line-narrow); }
+  .compare .wide h4 { color: var(--line-shuffle); }
+  .compare ul { margin: 0; padding-left: 18px; }
+  .compare li { font-size: 14px; color: var(--ink-dim); margin-bottom: 5px; }
+  .compare code { font-size: 13px; }
+  @media (max-width: 640px) {
+    .compare { grid-template-columns: 1fr; }
+  }
+
+  /* ---------- glossary ---------- */
+  .glossary { display: flex; flex-direction: column; gap: 16px; margin: 18px 0 6px; }
+  .glossary dt {
+    font-family: ui-monospace, monospace;
+    font-weight: 600;
+    color: var(--ink);
+    font-size: 15px;
+    margin-bottom: 3px;
+  }
+  .glossary dd { margin: 0; color: var(--ink-dim); font-size: 14.5px; max-width: 66ch; }
+
+  footer {
+    border-top: 1px solid var(--hairline);
+    padding-top: 22px;
+    color: var(--ink-faint);
+    font-size: 12.5px;
+  }
+
+  @media (max-width: 560px) {
+    h1 { font-size: 30px; }
+    header.hero { padding: 44px 0 32px; }
+  }
+</style>
+
+<div class="legend-rail">
+  <div class="legend-rail__inner">
+    <span class="legend-chip"><span class="legend-dot" style="background:var(--line-read)"></span>Read &amp; partition</span>
+    <span class="legend-chip"><span class="legend-dot" style="background:var(--line-narrow)"></span>Narrow transform</span>
+    <span class="legend-chip"><span class="legend-dot" style="background:var(--line-shuffle)"></span>Shuffle</span>
+    <span class="legend-chip"><span class="legend-dot" style="background:var(--line-result)"></span>Collect to driver</span>
+  </div>
+</div>
+
+<div class="shell">
+
+  <header class="hero">
+    <p class="eyebrow">Spark execution model</p>
+    <h1>What actually happens when you call <span class="mono">.show()</span></h1>
+    <p class="dek">Traced through one real pipeline — parsing an Apache access log, counting requests per status code, and sorting the result — from lazy plan to partitioned read, to shuffle, to the handful of rows that land back on the driver. Every number on this page is measured on the machine actually running the notebook, not a hypothetical cluster.</p>
+  </header>
+
+  <nav class="toc" aria-label="Table of contents">
+    <div class="toc-title">Contents</div>
+    <ol>
+      <li><a href="#vocabulary"><span class="n mono">01</span>Spark vocabulary in 90 seconds</a></li>
+      <li><a href="#pipeline"><span class="n mono">02</span>The pipeline we're tracing</a></li>
+      <li><a href="#machine"><span class="n mono">03</span>This machine, in Spark's terms</a></li>
+      <li><a href="#laziness"><span class="n mono">04</span>Nothing runs until you call an action</a></li>
+      <li><a href="#read-partitions"><span class="n mono">05</span>Reading the file: how partitions get created</a></li>
+      <li><a href="#narrow"><span class="n mono">06</span>Narrow transformations: processing in place</a></li>
+      <li><a href="#first-shuffle"><span class="n mono">07</span>The first shuffle: grouping by status</a></li>
+      <li><a href="#shuffle-mechanics"><span class="n mono">08</span>Inside a shuffle: writes, fetches, who combines</a></li>
+      <li><a href="#shuffle-count"><span class="n mono">09</span>Choosing the number of shuffle partitions</a></li>
+      <li><a href="#second-shuffle"><span class="n mono">10</span>The second shuffle: sorting the result</a></li>
+      <li><a href="#narrow-vs-wide"><span class="n mono">11</span>Narrow vs. wide, at a glance</a></li>
+      <li><a href="#collect"><span class="n mono">12</span>Collecting results to the driver</a></li>
+      <li><a href="#fault-tolerance"><span class="n mono">13</span>Why a failed task doesn't restart the job</a></li>
+      <li><a href="#end-to-end"><span class="n mono">14</span>End to end: the whole job in one pass</a></li>
+      <li><a href="#recommended-config"><span class="n mono">15</span>Recommended configuration for this analysis</a></li>
+    </ol>
+  </nav>
+
+  <section id="vocabulary">
+    <h2><span class="h-num">01</span>Spark vocabulary in 90 seconds</h2>
+    <p class="lede">Six terms, defined once, used precisely everywhere below. Skip this if you already know Spark; come back to it if a later section assumes something unfamiliar.</p>
+    <dl class="glossary">
+      <div>
+        <dt>DataFrame</dt>
+        <dd>Not a table of data sitting somewhere — a <em>description</em> of a computation that will produce a table, if and when you ask for the result. <code class="mono">logs_df</code>, <code class="mono">parsed_df</code>, <code class="mono">sorted_df</code> in the pipeline below are all just plans, chained together, until something forces one of them to actually run.</dd>
+      </div>
+      <div>
+        <dt>Partition</dt>
+        <dd>A chunk of the dataset — the unit Spark parallelizes by. A DataFrame with 3 partitions can have at most 3 pieces of work happening on it simultaneously, no matter how many CPU threads are sitting idle. Every DataFrame at every point in a pipeline has some partition count, and it changes at specific, predictable moments (covered in <a href="#read-partitions">&sect;05</a> and <a href="#first-shuffle">&sect;07</a>).</dd>
+      </div>
+      <div>
+        <dt>Transformation vs. action</dt>
+        <dd>A <strong>transformation</strong> (<code class="mono">select</code>, <code class="mono">filter</code>, <code class="mono">groupBy</code>, <code class="mono">orderBy</code>, <code class="mono">join</code>&hellip;) takes a DataFrame and returns a new one, lazily — no data moves. An <strong>action</strong> (<code class="mono">show</code>, <code class="mono">collect</code>, <code class="mono">count</code>, <code class="mono">write</code>&hellip;) is the only thing that actually triggers computation and returns a real result.</dd>
+      </div>
+      <div>
+        <dt>Job &rarr; stage &rarr; task</dt>
+        <dd>One <strong>job</strong> per action call. A job splits into <strong>stages</strong> wherever a shuffle is required — a stage can only start once every stage before it has fully finished. A stage splits into <strong>tasks</strong>, one per partition of the data that stage is processing; tasks are the actual unit of work handed to a thread.</dd>
+      </div>
+      <div>
+        <dt>Driver &amp; executor</dt>
+        <dd>The <strong>driver</strong> holds your <code class="mono">SparkSession</code>, builds and optimizes the plan, and schedules tasks. An <strong>executor</strong> is a process that actually runs tasks. On a real cluster these are separate processes on separate machines; on this machine, running in local mode, they're the same process (full detail in <a href="#machine">&sect;03</a>).</dd>
+      </div>
+      <div>
+        <dt>Shuffle</dt>
+        <dd>The one operation where data moves between partitions <em>based on its content</em> (a key), rather than staying wherever it already happened to land. Every other transformation just processes each partition wherever it sits. Shuffles are the expensive, disk-and-network-involving exception — most of this page is about exactly what happens during one.</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section id="pipeline">
+    <h2><span class="h-num">02</span>The pipeline we're tracing</h2>
+    <p class="lede">Four lines, four different execution behaviors. Every section below comes back to this exact code.</p>
+    <div class="code-panel">
+      <div class="code-panel__head"><span class="mono">access_log.txt &rarr; status_count_df</span><span>PySpark</span></div>
+      <pre class="mono"><span class="c-cm"># 1. read — creates one partition per input split</span>
+logs_df = spark.read.text(<span class="c-str">"access_log.txt"</span>)
+
+<span class="c-cm"># 2. narrow — regex runs independently on every row, in place</span>
+parsed_df = logs_df.select(
+    regexp_extract(<span class="c-str">"value"</span>, log_pattern, <span class="c-fn">4</span>).alias(<span class="c-str">"status"</span>)
+)
+
+<span class="c-cm"># 3. wide — rows must regroup by status across the whole cluster</span>
+status_count_df = parsed_df.groupBy(<span class="c-str">"status"</span>).agg(count(<span class="c-str">"*"</span>).alias(<span class="c-str">"status_count"</span>))
+sorted_df = status_count_df.orderBy(desc(<span class="c-str">"status_count"</span>))
+
+<span class="c-cm"># 4. action — nothing above has run yet. this line runs it all.</span>
+sorted_df.show(<span class="c-fn">20</span>)</pre>
+    </div>
+  </section>
+
+  <section id="machine">
+    <h2><span class="h-num">03</span>This machine, in Spark's terms</h2>
+    <p class="lede">Every number in the rest of this page is worked out against the actual hardware running these notebooks &mdash; not a hypothetical cluster.</p>
+    <div class="diagram">
+      <svg viewBox="0 0 860 190" role="img" aria-label="One local machine, one JVM playing both driver and executor roles">
+        <rect x="30" y="20" width="800" height="150" rx="10" fill="var(--surface-2)" stroke="var(--hairline)" stroke-dasharray="4,3"/>
+        <text x="50" y="44" font-family="ui-monospace,monospace" font-size="11" fill="var(--ink-faint)">Intel Core i9-14900K &middot; 24 cores / 32 logical threads &middot; 63.6 GB RAM</text>
+
+        <rect x="55" y="60" width="360" height="90" rx="8" fill="var(--line-result-dim)" stroke="var(--line-result)" stroke-width="1.4"/>
+        <text x="235" y="82" text-anchor="middle" font-family="ui-monospace,monospace" font-size="12" fill="var(--line-result)">one JVM process</text>
+        <text x="235" y="100" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10.5" fill="var(--ink-dim)">plays driver AND executor</text>
+        <text x="235" y="118" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10.5" fill="var(--ink-dim)">heap size = spark.driver.memory</text>
+        <text x="235" y="136" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10" fill="var(--ink-faint)">spark.executor.memory is set but unused</text>
+
+        <rect x="445" y="60" width="360" height="90" rx="8" fill="var(--line-read-dim)" stroke="var(--line-read)" stroke-width="1.4"/>
+        <text x="625" y="82" text-anchor="middle" font-family="ui-monospace,monospace" font-size="12" fill="var(--line-read)">task slots</text>
+        <text x="625" y="100" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10.5" fill="var(--ink-dim)">local[*] &rarr; 32 slots (one per logical thread)</text>
+        <text x="625" y="118" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10.5" fill="var(--ink-dim)">local[1] / local &rarr; 1 slot, always</text>
+        <text x="625" y="136" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10" fill="var(--ink-faint)">defaultParallelism = slot count</text>
+      </svg>
+      <div class="diagram-caption">In cluster mode the driver is its own process (your submitting machine or a container) and each executor is a <em>separate</em> JVM on a worker node, each with its own <code class="mono">--executor-cores</code> / <code class="mono">--executor-memory</code>. In local mode &mdash; every notebook in this course &mdash; there is no such split: <code class="mono">SparkContext(conf=config)</code> starts exactly one JVM that schedules tasks onto itself. <code class="mono">.setMaster("local")</code> gives that JVM <strong>one</strong> task slot no matter how many of the 32 threads are idle; <code class="mono">.setMaster("local[*]")</code> gives it all 32.</div>
+    </div>
+    <div class="callout">
+      <div class="callout-label">Memory, concretely</div>
+      <p>With 63.6&nbsp;GB of RAM and <code class="mono">spark.driver.memory</code> left at its 1&nbsp;GB default, this machine's cores are wildly underused relative to available memory &mdash; the ceiling is the 1&nbsp;GB heap, not the hardware. Raising <code class="mono">spark.driver.memory</code> to something like 8&ndash;16&nbsp;GB (still a small slice of 63.6&nbsp;GB) is usually the first real lever on a local machine like this one, well before touching core counts.</p>
+    </div>
+    <div class="callout" style="border-left-color: var(--line-read);">
+      <div class="callout-label" style="color: var(--line-read);">Three different numbers that are easy to conflate</div>
+      <p><strong>Executor count</strong> is always 1 here &mdash; the JVM itself, playing both roles. <code class="mono">local[2]</code> does not mean "2 executors"; it means 1 executor with <strong>2 task slots</strong>. <strong>Task count</strong> for a stage is set by partition count (input partitions for stage 1, <code class="mono">spark.sql.shuffle.partitions</code> for a post-shuffle stage) and is fixed regardless of <code class="mono">local[N]</code> &mdash; 4 shuffle partitions always means 4 tasks. <strong>Concurrency</strong> &mdash; how many of those tasks run at the same instant &mdash; is the one thing <code class="mono">local[N]</code> actually controls: with 4 tasks and <code class="mono">local[2]</code>, that's 2 tasks running, then the other 2, in two waves.</p>
+      <p>And no, the driver doesn't need one of those <code class="mono">N</code> slots reserved for itself. <code class="mono">local[N]</code> sizes a thread pool dedicated purely to running tasks; the driver's own bookkeeping (scheduling, the Spark UI, RPC) runs on separate threads in the same JVM, outside that pool entirely. <code class="mono">local[2]</code> genuinely gives you 2 full task threads, not 1 usable slot after a driver tax. (On a real cluster this is different &mdash; <code class="mono">--driver-cores</code> reserves actual cores on the driver's own machine, separate from any executor's <code class="mono">--executor-cores</code> &mdash; but that competition only exists because driver and executor are different processes there. Here, they aren't.)</p>
+    </div>
+  </section>
+
+  <section id="laziness">
+    <span class="stage-tag stage-tag--result"><span class="dot"></span>Before anything runs</span>
+    <h2><span class="h-num">04</span>Nothing runs until you call an action</h2>
+    <p><code class="mono">read.text</code>, <code class="mono">select</code>, and <code class="mono">groupBy</code> are <strong>transformations</strong> — Spark just records them into a <strong>logical plan</strong> (a DAG of steps describing <em>what</em> you asked for) and hands back a new DataFrame object. No file has been opened, no executor has been asked to do anything.</p>
+    <p>That only changes when you call an <strong>action</strong> &mdash; here, <code class="mono">.show(20)</code>. The instant that line runs, the driver hands the logical plan to <strong>Catalyst</strong>, Spark's query optimizer, which rewrites it into a <strong>physical plan</strong> (the concrete sequence of scans, aggregates, and exchanges that will actually execute — the same physical plan shown throughout this page whenever a <code class="mono">Sort</code>/<code class="mono">HashAggregate</code>/<code class="mono">Exchange</code> tree appears). That physical plan gets compiled down into <strong>stages</strong> of <strong>tasks</strong> and handed to executors. Everything described below happens inside that one call.</p>
+    <div class="callout">
+      <div class="callout-label">Each action re-plans and re-runs everything above it</div>
+      <p>Calling <code class="mono">sorted_df.show(20)</code> twice in a row runs the <em>entire</em> pipeline twice — read, parse, shuffle, sort, all of it — from scratch each time. A DataFrame doesn't remember its own result after an action finishes; only the plan is retained. If you need the same intermediate result more than once, <code class="mono">.cache()</code> or <code class="mono">.persist()</code> on that DataFrame tells Spark to keep the computed partitions in memory (or disk) after the first action, so later actions can reuse them instead of recomputing from the original file. Neither is used in this pipeline &mdash; every action here really does start from <code class="mono">access_log.txt</code> again.</p>
+    </div>
+  </section>
+
+  <section id="read-partitions">
+    <span class="stage-tag stage-tag--read"><span class="dot"></span>Stage 1 &middot; read</span>
+    <h2><span class="h-num">05</span>Reading the file: how partitions get created</h2>
+    <p><code class="mono">access_log.txt</code> gets divided into <strong>partitions</strong> &mdash; contiguous byte ranges of the file. Each partition is a work assignment at this point, not data sitting in memory anywhere. The count isn't arbitrary; it comes from one formula, applied every time a file is read:</p>
+    <div class="code-panel">
+      <div class="code-panel__head"><span class="mono">FileSourceScanExec &mdash; how many partitions?</span><span>Spark internals</span></div>
+      <pre class="mono">bytesPerCore  = totalBytes / defaultParallelism
+maxSplitBytes = min( maxPartitionBytes(128MB), max( openCostInBytes(4MB), bytesPerCore ) )
+numPartitions = ceil( totalBytes / maxSplitBytes )</pre>
+    </div>
+    <p>Worked against the real file on disk, <code class="mono">access_log.txt</code> is <strong>10.1&nbsp;MB</strong> (10,631,573 bytes). Run it under the two masters this course actually uses:</p>
+    <div class="compare">
+      <div class="narrow">
+        <h4><code class="mono">.setMaster("local")</code></h4>
+        <ul>
+          <li>defaultParallelism = <strong>1</strong></li>
+          <li>bytesPerCore = 10.1&nbsp;MB</li>
+          <li>maxSplitBytes = min(128, max(4, 10.1)) = 10.1&nbsp;MB</li>
+          <li><strong>1 partition</strong> &mdash; the whole file, one task</li>
+        </ul>
+      </div>
+      <div class="wide">
+        <h4><code class="mono">.setMaster("local[*]")</code></h4>
+        <ul>
+          <li>defaultParallelism = <strong>32</strong></li>
+          <li>bytesPerCore = 10.1&nbsp;MB / 32 &asymp; 0.32&nbsp;MB</li>
+          <li>maxSplitBytes = min(128, max(4, 0.32)) = <strong>4&nbsp;MB</strong> &mdash; the openCost floor wins</li>
+          <li>ceil(10.1 / 4) = <strong>3 partitions</strong>, not 32</li>
+        </ul>
+      </div>
+    </div>
+    <p>That floor is the important part: <code class="mono">openCostInBytes</code> exists specifically so a small file doesn't get shredded into one microscopic partition per thread. Even with all 32 threads available, this file only ever produces 3 partitions &mdash; the other 29 threads simply have nothing to do in this stage. Partition count scales with <strong>data size</strong> first, available parallelism second.</p>
+    <div class="diagram">
+      <svg viewBox="0 0 860 190" role="img" aria-label="access_log.txt splitting into three partitions, each assigned to a task slot in the one local JVM">
+        <rect x="20" y="60" width="120" height="70" rx="6" fill="none" stroke="var(--ink-faint)" stroke-width="1.5"/>
+        <text x="80" y="50" text-anchor="middle" font-size="12" fill="var(--ink-dim)" font-family="ui-monospace,monospace">access_log.txt</text>
+        <text x="80" y="100" text-anchor="middle" font-size="11" fill="var(--ink-faint)" font-family="ui-monospace,monospace">10.1 MB</text>
+
+        <!-- split lines -->
+        <path d="M140,95 C 200,95 200,55 240,55" fill="none" stroke="var(--line-read)" stroke-width="1.6"/>
+        <path d="M140,95 C 200,95 200,95 240,95" fill="none" stroke="var(--line-read)" stroke-width="1.6"/>
+        <path d="M140,95 C 200,95 200,135 240,135" fill="none" stroke="var(--line-read)" stroke-width="1.6"/>
+
+        <!-- partitions -->
+        <g font-family="ui-monospace,monospace" font-size="10.5">
+          <rect x="240" y="42" width="70" height="26" rx="4" fill="var(--line-read-dim)" stroke="var(--line-read)" stroke-width="1.2"/>
+          <text x="275" y="59" text-anchor="middle" fill="var(--line-read)">P0 &middot; 4MB</text>
+          <rect x="240" y="82" width="70" height="26" rx="4" fill="var(--line-read-dim)" stroke="var(--line-read)" stroke-width="1.2"/>
+          <text x="275" y="99" text-anchor="middle" fill="var(--line-read)">P1 &middot; 4MB</text>
+          <rect x="240" y="122" width="70" height="26" rx="4" fill="var(--line-read-dim)" stroke="var(--line-read)" stroke-width="1.2"/>
+          <text x="275" y="139" text-anchor="middle" fill="var(--line-read)">P2 &middot; 2.1MB</text>
+        </g>
+
+        <!-- arrows to task slots -->
+        <path d="M310,55 L 420,55" fill="none" stroke="var(--ink-faint)" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M310,95 L 420,95" fill="none" stroke="var(--ink-faint)" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M310,135 L 420,135" fill="none" stroke="var(--ink-faint)" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L6,3 L0,6 z" fill="var(--ink-faint)"/>
+          </marker>
+        </defs>
+
+        <!-- the one JVM, 3 of its 32 slots busy -->
+        <rect x="420" y="15" width="330" height="150" rx="8" fill="var(--surface-2)" stroke="var(--hairline)" stroke-dasharray="4,3"/>
+        <text x="435" y="34" font-size="10.5" fill="var(--ink-faint)" font-family="ui-monospace,monospace">the one local JVM &middot; 32 task slots total</text>
+        <g font-family="ui-monospace,monospace" font-size="11">
+          <rect x="435" y="42" width="150" height="34" rx="6" fill="var(--surface-3)" stroke="var(--line-read)"/>
+          <text x="510" y="63" text-anchor="middle" fill="var(--ink)">slot 0 &middot; task(P0)</text>
+          <rect x="435" y="82" width="150" height="34" rx="6" fill="var(--surface-3)" stroke="var(--line-read)"/>
+          <text x="510" y="103" text-anchor="middle" fill="var(--ink)">slot 1 &middot; task(P1)</text>
+          <rect x="435" y="122" width="150" height="34" rx="6" fill="var(--surface-3)" stroke="var(--line-read)"/>
+          <text x="510" y="143" text-anchor="middle" fill="var(--ink)">slot 2 &middot; task(P2)</text>
+          <text x="670" y="103" text-anchor="middle" fill="var(--ink-faint)" font-size="10.5">slots 3&ndash;31: idle</text>
+        </g>
+      </svg>
+      <div class="diagram-caption">Each partition becomes one <span class="mono">task</span>. With <code class="mono">local[*]</code> giving 32 task slots but only 3 partitions to fill them, this stage runs fully parallel in a single wave &mdash; and 29 slots simply have nothing scheduled. Partition count is a ceiling on parallelism, not a target to fill.</div>
+    </div>
+  </section>
+
+  <section id="narrow">
+    <span class="stage-tag stage-tag--narrow"><span class="dot"></span>Stage 1, continued &middot; narrow transform</span>
+    <h2><span class="h-num">06</span>Narrow transformations: processing in place</h2>
+    <p>Pulling the <code class="mono">status</code> field out of each log line is a <strong>narrow</strong> transformation: every output row depends only on one input row. Spark fuses it directly into the same task that read the partition &mdash; no new stage, no data movement, no waiting on other executors.</p>
+    <div class="diagram">
+      <svg viewBox="0 0 860 130" role="img" aria-label="Each task slot transforms its own partition in place, no network traffic">
+        <g font-family="ui-monospace,monospace" font-size="11">
+          <rect x="40" y="20" width="220" height="90" rx="6" fill="var(--surface-2)" stroke="var(--hairline)"/>
+          <text x="150" y="40" text-anchor="middle" fill="var(--ink)">slot 0 &middot; task(P0)</text>
+          <rect x="58" y="52" width="80" height="24" rx="4" fill="var(--line-read-dim)" stroke="var(--line-read)"/>
+          <text x="98" y="68" text-anchor="middle" fill="var(--line-read)" font-size="10">raw lines</text>
+          <path d="M142,64 L172,64" stroke="var(--line-narrow)" stroke-width="1.4" marker-end="url(#arrow2)"/>
+          <rect x="176" y="52" width="66" height="24" rx="4" fill="var(--line-narrow-dim)" stroke="var(--line-narrow)"/>
+          <text x="209" y="68" text-anchor="middle" fill="var(--line-narrow)" font-size="10">status</text>
+          <text x="150" y="98" text-anchor="middle" fill="var(--ink-faint)" font-size="9.5">regexp_extract runs here, in place</text>
+        </g>
+
+        <g font-family="ui-monospace,monospace" font-size="11">
+          <rect x="320" y="20" width="220" height="90" rx="6" fill="var(--surface-2)" stroke="var(--hairline)"/>
+          <text x="430" y="40" text-anchor="middle" fill="var(--ink)">slot 1 &middot; task(P1)</text>
+          <rect x="338" y="52" width="80" height="24" rx="4" fill="var(--line-read-dim)" stroke="var(--line-read)"/>
+          <text x="378" y="68" text-anchor="middle" fill="var(--line-read)" font-size="10">raw lines</text>
+          <path d="M422,64 L452,64" stroke="var(--line-narrow)" stroke-width="1.4" marker-end="url(#arrow2)"/>
+          <rect x="456" y="52" width="66" height="24" rx="4" fill="var(--line-narrow-dim)" stroke="var(--line-narrow)"/>
+          <text x="489" y="68" text-anchor="middle" fill="var(--line-narrow)" font-size="10">status</text>
+        </g>
+
+        <g font-family="ui-monospace,monospace" font-size="11">
+          <rect x="600" y="20" width="220" height="90" rx="6" fill="var(--surface-2)" stroke="var(--hairline)"/>
+          <text x="710" y="40" text-anchor="middle" fill="var(--ink)">slot 2 &middot; task(P2)</text>
+          <rect x="618" y="52" width="80" height="24" rx="4" fill="var(--line-read-dim)" stroke="var(--line-read)"/>
+          <text x="658" y="68" text-anchor="middle" fill="var(--line-read)" font-size="10">raw lines</text>
+          <path d="M702,64 L732,64" stroke="var(--line-narrow)" stroke-width="1.4" marker-end="url(#arrow2)"/>
+          <rect x="736" y="52" width="66" height="24" rx="4" fill="var(--line-narrow-dim)" stroke="var(--line-narrow)"/>
+          <text x="769" y="68" text-anchor="middle" fill="var(--line-narrow)" font-size="10">status</text>
+        </g>
+
+        <defs>
+          <marker id="arrow2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L6,3 L0,6 z" fill="var(--line-narrow)"/>
+          </marker>
+        </defs>
+      </svg>
+      <div class="diagram-caption">No lines cross the boxes — all 3 slots belong to the <strong>same JVM</strong>, so "in place" here means the same process's memory, not even a same-machine network hop. <code class="mono">select</code>, <code class="mono">filter</code>, <code class="mono">withColumn</code> are all narrow — this is why they're cheap and why Spark can chain a dozen of them with no extra cost.</div>
+    </div>
+    <div class="callout">
+      <div class="callout-label">Do task waves accumulate results in memory?</div>
+      <p>No. If a slot runs P0 then later P3 in a second wave, those are two fully independent tasks — P0 finishes, hands off its result (writes shuffle files, or contributes its slice of the output), and is done before P3 even starts. Nothing from P0 sits around in that slot's memory waiting to be added to P3's output. Combining data <em>across</em> partitions isn't a wave concept at all — it's what the shuffle boundary itself does, by routing same-key rows into the same downstream task. By the time a stage-2 task runs, it already owns every row it needs; there's no cross-task merging left to do afterward.</p>
+    </div>
+  </section>
+
+  <section id="first-shuffle">
+    <span class="stage-tag stage-tag--shuffle"><span class="dot"></span>Stage boundary &middot; shuffle</span>
+    <h2><span class="h-num">07</span>The first shuffle: grouping by status</h2>
+    <p>Counting by status is a <strong>wide</strong> transformation: a correct count of <code class="mono">"500"</code> needs every row with status <code class="mono">"500"</code> in the same place, and those rows are currently scattered across every partition. There's no way to compute that locally. This forces a <strong>shuffle</strong>: Spark hash-partitions every row by <code class="mono">status</code> and physically moves it, over the network if needed, into a new set of partitions where same-key rows land together.</p>
+    <div class="diagram">
+      <svg viewBox="0 0 860 260" role="img" aria-label="Rows from three partitions are hashed by status and redistributed into new shuffle partitions">
+        <g font-family="ui-monospace,monospace" font-size="10.5">
+          <text x="150" y="16" text-anchor="middle" fill="var(--ink-faint)">map side (per-partition status values)</text>
+          <rect x="40" y="26" width="220" height="46" rx="6" fill="var(--surface-2)" stroke="var(--hairline)"/>
+          <text x="150" y="53" text-anchor="middle" fill="var(--ink-dim)">P0: 200, 500, 404, 200&hellip;</text>
+
+          <rect x="320" y="26" width="220" height="46" rx="6" fill="var(--surface-2)" stroke="var(--hairline)"/>
+          <text x="430" y="53" text-anchor="middle" fill="var(--ink-dim)">P1: 404, 200, 500, 301&hellip;</text>
+
+          <rect x="600" y="26" width="220" height="46" rx="6" fill="var(--surface-2)" stroke="var(--hairline)"/>
+          <text x="710" y="53" text-anchor="middle" fill="var(--ink-dim)">P2: 500, 200, 404, 200&hellip;</text>
+        </g>
+
+        <!-- crossing shuffle lines -->
+        <g stroke-width="1.3" fill="none">
+          <path d="M100,72 C 100,140 190,140 190,205" stroke="var(--line-shuffle)"/>
+          <path d="M160,72 C 160,150 420,150 420,205" stroke="var(--line-shuffle)"/>
+          <path d="M220,72 C 220,160 650,160 650,205" stroke="var(--line-shuffle)"/>
+
+          <path d="M380,72 C 380,145 420,145 420,205" stroke="var(--line-shuffle)"/>
+          <path d="M430,72 C 430,150 190,150 190,205" stroke="var(--line-shuffle)"/>
+          <path d="M490,72 C 490,160 650,160 650,205" stroke="var(--line-shuffle)"/>
+
+          <path d="M660,72 C 660,145 420,145 420,205" stroke="var(--line-shuffle)"/>
+          <path d="M710,72 C 710,150 190,150 190,205" stroke="var(--line-shuffle)"/>
+          <path d="M770,72 C 770,160 650,160 650,205" stroke="var(--line-shuffle)"/>
+        </g>
+
+        <text x="430" y="120" text-anchor="middle" font-size="10" fill="var(--line-shuffle)" font-family="ui-monospace,monospace">write shuffle files &rarr; read by key &middot; hash(status) % N</text>
+
+        <g font-family="ui-monospace,monospace" font-size="11">
+          <rect x="110" y="205" width="160" height="40" rx="6" fill="var(--line-shuffle-dim)" stroke="var(--line-shuffle)"/>
+          <text x="190" y="230" text-anchor="middle" fill="var(--line-shuffle)">status = 200</text>
+
+          <rect x="340" y="205" width="160" height="40" rx="6" fill="var(--line-shuffle-dim)" stroke="var(--line-shuffle)"/>
+          <text x="420" y="230" text-anchor="middle" fill="var(--line-shuffle)">status = 404</text>
+
+          <rect x="570" y="205" width="160" height="40" rx="6" fill="var(--line-shuffle-dim)" stroke="var(--line-shuffle)"/>
+          <text x="650" y="230" text-anchor="middle" fill="var(--line-shuffle)">status = 500</text>
+        </g>
+      </svg>
+      <div class="diagram-caption">This is <strong>Stage 2</strong>, and it doesn't start until every task in Stage 1 finishes writing &mdash; a shuffle is always a hard barrier between stages.</div>
+    </div>
+
+    <h3>A tiny worked example, traced end to end</h3>
+    <p>Eight real lines pulled straight out of <code class="mono">access_log.txt</code>, run through this exact pipeline on this machine with <code class="mono">local[2]</code> and <code class="mono">spark.sql.shuffle.partitions&nbsp;=&nbsp;4</code>, then inspected at every stage with <code class="mono">spark_partition_id()</code>. Every number below is observed output, not a hypothetical.</p>
+
+    <div class="code-panel">
+      <div class="code-panel__head"><span class="mono">stage 1 &middot; input partitions (2 tasks)</span><span>observed</span></div>
+      <pre class="mono">partition 0                              partition 1
+"...html/main.js..." 404                "...robots.txt..." 200
+"...blog/ HTTP/1.0..." 200               "...?page_id=..." 301
+"...blog/ HTTP/1.1..." 200               "...api/data..." 500
+"...api/data..." 500                    "...cached..." 304</pre>
+    </div>
+    <p>Whichever line landed in whichever input partition is essentially incidental (round-robin from <code class="mono">repartition(2)</code> here) &mdash; <code class="mono">regexp_extract</code> runs on each in place, no rows move, partition membership is unchanged after the narrow transform.</p>
+
+    <div class="code-panel">
+      <div class="code-panel__head"><span class="mono">shuffle write (map side) &middot; AQE off, to show the raw hash</span><span>observed</span></div>
+      <pre class="mono">shuffle partition 0:  (empty)
+shuffle partition 1:  301&times;1, 404&times;1, 304&times;1
+shuffle partition 2:  200&times;3, 500&times;2
+shuffle partition 3:  (empty)</pre>
+    </div>
+    <p>This is the real, observed hash landing for 4 configured shuffle partitions: <code class="mono">301</code>, <code class="mono">404</code>, and <code class="mono">304</code> happen to collide into partition 1; <code class="mono">200</code> and <code class="mono">500</code> collide into partition 2; partitions 0 and 3 sit empty for this tiny key set. Every row for a given status is still guaranteed to land in exactly one partition &mdash; hashing is deterministic per key &mdash; but with only a handful of distinct keys, most of the 4 partitions inevitably end up unused. That's the concrete shape of the low-cardinality problem: correctness is untouched, parallelism is what you lose.</p>
+
+    <div class="callout" style="border-left-color: var(--line-narrow);">
+      <div class="callout-label" style="color: var(--line-narrow);">In production (AQE on by default), this collapsed to 1 partition</div>
+      <p>Re-running the identical 8 rows with Adaptive Query Execution left on (the default), Spark noticed all 4 shuffle partitions were tiny and <strong>coalesced them down to a single reduce task</strong> before running stage 2 &mdash; a real, observed behavior, not a guess. AQE does this on the <em>read</em> side, after seeing actual shuffle-write sizes; it never changes what the map side already wrote, it just changes how many reduce tasks bother reading it. This is exactly why the "match your thread count" advice in <a href="#shuffle-count">&sect;09</a> is a floor to reason from, not the actual runtime behavior on small or skewed data &mdash; AQE is already compensating for you.</p>
+    </div>
+
+    <div class="code-panel">
+      <div class="code-panel__head"><span class="mono">final result</span><span>observed</span></div>
+      <pre class="mono">status  count
+200     3
+500     2
+301     1
+404     1
+304     1</pre>
+    </div>
+  </section>
+
+  <section id="shuffle-mechanics">
+    <h2><span class="h-num">08</span>Inside a shuffle: writes, fetches, who combines</h2>
+    <p>Each Stage-1 task doesn't send its rows anywhere directly. It writes them locally to <code class="mono">spark.local.dir</code> (this machine: <code class="mono">%TEMP%</code>, since <code class="mono">spark.local.dir</code> is unset). Running the real groupBy above and inspecting the temp folder <strong>before</strong> <code class="mono">spark.stop()</code> turned up exactly this, for 4 map tasks:</p>
+    <div class="code-panel">
+      <div class="code-panel__head"><span class="mono">%TEMP%\blockmgr-2f1f1f43-...\</span><span>observed on disk</span></div>
+      <pre class="mono">0c\shuffle_0_0_0.data
+30\shuffle_0_0_0.index
+34\shuffle_0_0_0.checksum.ADLER32
+15\shuffle_0_1_0.data
+0f\shuffle_0_1_0.index
+15\shuffle_0_1_0.checksum.ADLER32
+36\shuffle_0_2_0.data
+32\shuffle_0_2_0.index
+36\shuffle_0_2_0.checksum.ADLER32
+29\shuffle_0_3_0.data
+0d\shuffle_0_3_0.index
+17\shuffle_0_3_0.checksum.ADLER32</pre>
+    </div>
+    <p>Three files per map task, named <code class="mono">shuffle_&lt;shuffleId&gt;_&lt;mapId&gt;_0</code> &mdash; <strong>private to that task</strong>, nobody else ever opens them: a <strong>data file</strong> holding every output row the task produced, grouped so all rows headed for the same target partition sit contiguously; an <strong>index file</strong> recording the byte offset where each target partition's region begins; and a <strong>checksum file</strong> Spark uses to detect corruption on later reads. The 2-character folders (<code class="mono">0c</code>, <code class="mono">15</code>, <code class="mono">29</code>&hellip;) are just <code class="mono">DiskBlockManager</code> hashing filenames across subfolders so one directory never holds thousands of entries &mdash; not meaningful groupings on their own.</p>
+    <p>Because every map task owns its own file set, <strong>there's no write contention</strong> between tasks at all &mdash; four tasks running in four slots literally cannot collide, they're not touching each other's files. Sorting into per-partition regions happens inside each task independently, before it ever writes; grouping-by-target-partition is something each task does to its own output, not something coordinated across tasks.</p>
+    <p>Stage-2 tasks then each read <em>their</em> region out of <strong>every</strong> map task's data file, using that file's index to know the exact byte range. On a real cluster that's a network fetch per map output per reduce task, served by each executor's block transfer service; reads are safe to run concurrently from many reduce tasks at once because the files are finalized and immutable by the time any reduce task opens them. On this machine, since every task shares one JVM, "fetch" collapses to a local disk read with no network involved &mdash; the disk write/read cost is still real, the network cost isn't.</p>
+
+    <div class="callout">
+      <div class="callout-label">Who actually combines and sorts — and does the driver ever touch the data?</div>
+      <p>There's no separate combiner process. Each <strong>map task</strong> sorts and buckets its own rows by target partition, and writes its own private files — full stop, no coordination with other map tasks needed. Each <strong>reduce task</strong> later does the actual combining (summing the partial counts for its keys) after fetching its share from every map file — again, ordinary code running inside that one task. The <strong>driver</strong> runs the <code class="mono">MapOutputTracker</code>, which only knows metadata — which map task wrote which shuffle ID, and where — so reduce tasks know what to ask for and from whom. It schedules and tracks; it never opens a data file or touches a row.</p>
+    </div>
+
+    <div class="callout">
+      <div class="callout-label">Do map tasks know the partition count before they run?</div>
+      <p>Yes — it's fixed before any task starts, not discovered mid-flight. <code class="mono">ShuffleExchangeExec</code> picks a <code class="mono">Partitioner</code> (here, <code class="mono">HashPartitioning</code> with <code class="mono">numPartitions&nbsp;=&nbsp;spark.sql.shuffle.partitions</code>) at query-planning time, and that object is serialized into the <code class="mono">ShuffleDependency</code> every map task receives as part of its task description. Each task just evaluates <code class="mono">hash(status) % numPartitions</code> using that fixed number — no negotiation, no discovery, no dependency on what any other task is doing.</p>
+    </div>
+
+    <div class="callout">
+      <div class="callout-label">Why shuffles are the expensive part</div>
+      <p>A narrow transform only ever touches rows already sitting in memory. A shuffle forces every row through a disk write, a disk (or network) read, and re-serialization &mdash; on every row, every time. That's the cost the amber lines above are standing in for, even without a real network in the picture.</p>
+    </div>
+  </section>
+
+  <section id="shuffle-count">
+    <h2><span class="h-num">09</span>Choosing the number of shuffle partitions</h2>
+    <p>Unlike the read stage, shuffle partition count is <strong>not</strong> computed from data size. For DataFrame/SQL operations it's a flat config: <code class="mono">spark.sql.shuffle.partitions</code>, defaulting to <strong>200</strong> &mdash; the same 200 whether the job handles ten rows or ten billion, on a laptop or a 500-node cluster. (The RDD API differs: <code class="mono">reduceByKey</code> etc. default to <code class="mono">defaultParallelism</code> &mdash; 32 on this machine under <code class="mono">local[*]</code> &mdash; unless you pass an explicit partition count.)</p>
+    <div class="callout" style="border-left-color: var(--line-read);">
+      <div class="callout-label" style="color: var(--line-read);">Should shuffle partitions match your 32 threads?</div>
+      <p>Roughly, and as a floor, not an exact target — and only one of two competing constraints. Fewer shuffle partitions than task slots leaves threads idle in the shuffle stage &mdash; with only, say, 8 shuffle partitions, 24 of this machine's 32 slots have nothing to do. Far more than task slots (the default 200 is <strong>6&times;</strong> this machine's 32 threads) means most partitions finish in a fraction of a second, and the scheduling/serialization overhead per tiny task starts to outweigh the work it's doing.</p>
+      <p>The other constraint is <strong>key cardinality</strong>, and it wins when it's smaller: a <code class="mono">groupBy(status)</code> with 8 distinct status codes can never usefully fill more than 8 partitions with data no matter what you set — <a href="#first-shuffle">&sect;07</a>'s worked example shows extra partitions beyond the key count just sitting empty (and Adaptive Query Execution will usually coalesce them away for you automatically). Set shuffle partitions to roughly <code class="mono">min(2&ndash;4&times; thread count, distinct key count)</code> for aggregations like this one; for a wide-key join or a large dataset where cardinality isn't the binding constraint, 64&ndash;128 on this machine is the more relevant range.</p>
+    </div>
+  </section>
+
+  <section id="second-shuffle">
+    <h2><span class="h-num">10</span>The second shuffle: sorting the result</h2>
+    <p><code class="mono">.orderBy(desc("status_count"))</code> shuffles a second time, and the real physical plan for our worked example shows exactly where: the stage that computes the final <code class="mono">groupBy</code> count doesn't stop there — before that stage ends, it also writes the shuffle input for the sort:</p>
+    <div class="code-panel">
+      <div class="code-panel__head"><span class="mono">physical plan &mdash; observed, AQE off</span><span>2 Exchange boundaries = 3 stages</span></div>
+      <pre class="mono">Sort [n DESC], true
++- Exchange rangepartitioning(n DESC, 4)          <span class="c-cm">&larr; shuffle #2, written by stage 2, read by stage 3</span>
+   +- HashAggregate(final count per status)        <span class="c-cm">&larr; stage 2's real work</span>
+      +- Exchange hashpartitioning(status, 4)       <span class="c-cm">&larr; shuffle #1, written by stage 1</span>
+         +- HashAggregate(partial_count per status) <span class="c-cm">&larr; stage 1's map-side pre-aggregation</span>
+            +- Project(regexp_extract &rarr; status)
+               +- Scan(access_log.txt)</pre>
+    </div>
+    <p>So yes: stage 2's tasks compute their <code class="mono">HashAggregate</code> result, then <em>immediately</em> — same task, same stage, no pause — sort-bucket those rows and write a fresh set of private data/index/checksum files, this time keyed by the <strong>value of <code class="mono">n</code></strong> instead of <code class="mono">status</code>. Stage 3 reads that second shuffle to do the actual <code class="mono">Sort</code>.</p>
+
+    <p>How "partitioned by sort key" actually works, traced on the real 5-row result (<code class="mono">200:3, 500:2, 301:1, 404:1, 304:1</code>): before any task writes, Spark samples the <code class="mono">n</code> column to pick boundary values splitting the value range into roughly-equal buckets. With only 3 distinct values (3, 2, 1) to work with, it landed on one boundary, roughly between 2 and 1:</p>
+    <div class="code-panel">
+      <div class="code-panel__head"><span class="mono">range-shuffle write &middot; observed</span><span>real</span></div>
+      <pre class="mono">partition 0:  n &ge; 2   &rarr;  (200,3), (500,2)
+partition 1:  n == 1   &rarr;  (301,1), (404,1), (304,1)</pre>
+    </div>
+    <p>Every task uses the <em>same</em> boundary table, so they agree on where each row goes without talking to each other — same private-file mechanism as the first shuffle, just bucketed by a different value. This guarantees order <strong>across</strong> partitions (read partition 0 then partition 1 and you're already descending) but <strong>not</strong> within one — the three <code class="mono">n=1</code> rows land together in partition 1 in whatever order they arrived. That's why <code class="mono">Sort</code> still runs as its own local, in-memory step in stage 3, after the exchange: range partitioning gets you close, the local sort finishes the job per partition.</p>
+
+    <div class="callout" style="border-left-color: var(--line-narrow);">
+      <div class="callout-label" style="color: var(--line-narrow);">5 distinct keys, only 4 (or 2 active) partitions — how does that not lose data?</div>
+      <p>Partition count caps <strong>parallelism</strong>, never correctness or key-handling capacity. Pigeonhole says 5 keys into 4 buckets means at least one bucket holds &ge;2 keys — real result: partition 1 got 3 distinct statuses (<code class="mono">301</code>, <code class="mono">404</code>, <code class="mono">304</code>) together. The task owning that partition runs its own <strong>local in-memory hash map</strong>, keyed on the real string value, not the partition id — it groups those three keys' rows separately inside itself and emits 3 separate output rows, one per distinct key it actually saw, entirely within one task, one thread, sequentially. Nothing caps how many distinct keys a single task's internal hash map can track. Fewer active partitions than distinct keys costs you parallelism (fewer tasks doing the separating work concurrently); it never costs you correctness.</p>
+    </div>
+
+    <div class="callout">
+      <div class="callout-label">What decides task count for each stage, generally</div>
+      <p>There's no single fixed task count for a job — every stage's count is set independently by whatever partitioning produced <em>its own</em> input, not inherited from the stage before it:</p>
+      <ul>
+        <li>The <strong>first stage</strong> (the read) &mdash; set by the input-partitioning formula from <a href="#read-partitions">&sect;05</a>, or an explicit <code class="mono">repartition(N)</code>/<code class="mono">coalesce(N)</code>.</li>
+        <li>A stage right after a <strong>hash-partitioned</strong> shuffle (<code class="mono">groupBy</code>, <code class="mono">join</code>, <code class="mono">distinct</code>) &mdash; always <em>exactly</em> <code class="mono">spark.sql.shuffle.partitions</code>. Hashing is a pure formula, so it always produces exactly N buckets even if most are empty. Confirmed: stage 2 above was reliably 4.</li>
+        <li>A stage right after a <strong>range-partitioned</strong> shuffle (<code class="mono">orderBy</code>, <code class="mono">sort</code>) &mdash; <em>up to</em> N, but can land lower: the partitioner needs N&minus;1 distinct boundary values to hit N exactly, and returns fewer if the data doesn't have that many. Confirmed: stage 3 above landed on <strong>3</strong>, not 4, because only 3 distinct <code class="mono">n</code> values existed to draw boundaries between.</li>
+        <li>With <strong>AQE on</strong> (the production default; off throughout this page's traces specifically to see the raw numbers) &mdash; a further coalescing pass can shrink any of the above again, after seeing real observed shuffle-write sizes.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="narrow-vs-wide">
+    <h2><span class="h-num">11</span>Narrow vs. wide, at a glance</h2>
+    <div class="compare">
+      <div class="narrow">
+        <h4>Narrow — no shuffle</h4>
+        <ul>
+          <li><code class="mono">select</code> / <code class="mono">withColumn</code></li>
+          <li><code class="mono">filter</code> / <code class="mono">where</code></li>
+          <li><code class="mono">map</code> / <code class="mono">flatMap</code></li>
+          <li><code class="mono">union</code></li>
+        </ul>
+      </div>
+      <div class="wide">
+        <h4>Wide — triggers a shuffle</h4>
+        <ul>
+          <li><code class="mono">groupBy</code> / <code class="mono">agg</code></li>
+          <li><code class="mono">orderBy</code> / <code class="mono">sort</code></li>
+          <li><code class="mono">join</code> (unless broadcast)</li>
+          <li><code class="mono">distinct</code>, <code class="mono">repartition</code></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="collect">
+    <span class="stage-tag stage-tag--result"><span class="dot"></span>Final step &middot; collect to driver</span>
+    <h2><span class="h-num">12</span>Collecting results to the driver</h2>
+    <p>Once the sorted, shuffled result exists as partitions spread across executors, the driver still holds nothing but the plan. <code class="mono">show(20)</code> asks Spark to materialize only enough partitions to gather 20 rows &mdash; typically the first partition or two, expanding outward only if that's not enough &mdash; and sends just those rows back to the driver over the network to print.</p>
+    <p>Contrast that with <code class="mono">.collect()</code>, which forces <strong>every</strong> partition of the result back to the driver's memory as a Python list. On a status-code count that's 5&ndash;10 rows either way &mdash; harmless. Called on an unaggregated multi-gigabyte DataFrame, <code class="mono">.collect()</code> tries to pull the entire dataset into one process and is the single most common way to crash a driver with an out-of-memory error.</p>
+    <div class="diagram">
+      <svg viewBox="0 0 860 150" role="img" aria-label="Executors send only the requested rows back to the driver">
+        <g font-family="ui-monospace,monospace" font-size="11">
+          <rect x="40" y="15" width="150" height="46" rx="6" fill="var(--line-shuffle-dim)" stroke="var(--line-shuffle)"/>
+          <text x="115" y="43" text-anchor="middle" fill="var(--line-shuffle)">result partition A</text>
+
+          <rect x="40" y="90" width="150" height="46" rx="6" fill="var(--line-shuffle-dim)" stroke="var(--line-shuffle)"/>
+          <text x="115" y="118" text-anchor="middle" fill="var(--line-shuffle)">result partition B</text>
+
+          <rect x="220" y="52" width="150" height="46" rx="6" fill="var(--surface-3)" stroke="var(--hairline)" stroke-dasharray="3,3"/>
+          <text x="295" y="80" text-anchor="middle" fill="var(--ink-faint)">partitions C&ndash;E</text>
+          <text x="295" y="94" text-anchor="middle" fill="var(--ink-faint)" font-size="9.5">(never touched)</text>
+        </g>
+
+        <path d="M190,38 C 300,38 340,75 430,75" fill="none" stroke="var(--line-result)" stroke-width="1.8" marker-end="url(#arrow3)"/>
+        <path d="M190,113 C 300,113 340,75 430,75" fill="none" stroke="var(--line-result)" stroke-width="1.8" marker-end="url(#arrow3)"/>
+
+        <defs>
+          <marker id="arrow3" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+            <path d="M0,0 L7,3.5 L0,7 z" fill="var(--line-result)"/>
+          </marker>
+        </defs>
+
+        <circle cx="480" cy="75" r="34" fill="var(--line-result-dim)" stroke="var(--line-result)" stroke-width="1.6"/>
+        <text x="480" y="71" text-anchor="middle" fill="var(--line-result)" font-family="ui-monospace,monospace" font-size="11">driver</text>
+        <text x="480" y="85" text-anchor="middle" fill="var(--line-result)" font-family="ui-monospace,monospace" font-size="9.5">20 rows</text>
+
+        <text x="620" y="60" font-family="ui-monospace,monospace" font-size="10.5" fill="var(--ink-faint)">show(20) &rarr; stop once 20 rows collected</text>
+        <text x="620" y="78" font-family="ui-monospace,monospace" font-size="10.5" fill="var(--ink-faint)">collect() &rarr; every partition, always</text>
+      </svg>
+      <div class="diagram-caption">The driver was never in the data path during Stage 1 or Stage 2 &mdash; it only scheduled tasks and tracked which executor holds which partition. This final hop is the only point where data actually arrives at the driver process.</div>
+    </div>
+  </section>
+
+  <section id="fault-tolerance">
+    <h2><span class="h-num">13</span>Why a failed task doesn't restart the job</h2>
+    <p>One concept this page hasn't needed yet, because nothing has failed: what happens if a task <em>does</em> fail — an executor crashes, a machine reboots, an out-of-memory kill. Spark doesn't protect against this by replicating data the way a database might. It protects against it by remembering <strong>lineage</strong>: every DataFrame's logical plan already <em>is</em> a complete recipe for how to produce any of its partitions from the original source. If a partition is lost, Spark just re-runs the (known, recorded) sequence of tasks that would recreate it — it doesn't need a backup copy, because the recipe was never thrown away.</p>
+    <p>The shuffle files from <a href="#shuffle-mechanics">&sect;08</a> make this cheap in practice, not just possible in theory: since stage 1's shuffle output is already sitting on disk once stage 1 finishes, a task failure in stage 2 only needs stage 2 to re-run — the tasks that already wrote durable shuffle files in stage 1 don't need to be redone at all. Losing a stage-2 task costs you a stage-2 retry, not a restart from <code class="mono">access_log.txt</code>.</p>
+    <div class="callout">
+      <div class="callout-label">Less relevant here, more relevant on a real cluster</div>
+      <p>On this machine, running local mode, the driver and every task share one JVM &mdash; if that process dies, everything dies with it; there's no separate executor to lose independently. Task-level fault tolerance is really a <strong>cluster-mode</strong> concern, where individual executors run as separate processes on separate machines and can fail without taking the driver down. The lineage concept is what makes that recovery possible at all, which is why it's worth knowing even though this specific setup can't fully exercise it.</p>
+    </div>
+  </section>
+
+  <section id="end-to-end">
+    <h2><span class="h-num">14</span>End to end: the whole job in one pass</h2>
+    <p>One call to <code class="mono">.show(20)</code> compiles into <strong>three stages</strong>, split by the two shuffle boundaries that <code class="mono">groupBy</code> and <code class="mono">orderBy</code> each force &mdash; matching the physical plan in <a href="#second-shuffle">&sect;10</a> exactly:</p>
+    <ol>
+      <li><strong>Stage 1</strong> &mdash; one task per input partition (3, per <a href="#read-partitions">&sect;05</a>'s formula); each reads its byte range of <span class="mono">access_log.txt</span>, runs the narrow <code class="mono">regexp_extract</code> in place, does a map-side partial count per status, then writes hash-partitioned shuffle files keyed by <code class="mono">status</code>.</li>
+      <li><strong>Stage 2</strong> &mdash; one task per hash-shuffle partition; each finishes the aggregation into a real per-status count, then immediately writes a <em>second</em> set of shuffle files, this time range-partitioned by the count value, ready for the sort.</li>
+      <li><strong>Stage 3</strong> &mdash; one task per range-shuffle partition; each locally sorts its own rows, giving correct order within the partition on top of the correct order the range partitioner already guaranteed between partitions.</li>
+      <li><strong>Driver</strong> &mdash; pulls back only the 20 rows <code class="mono">show()</code> asked for, from as few result partitions as it takes to gather them.</li>
+    </ol>
+  </section>
+
+  <section id="recommended-config">
+    <h2><span class="h-num">15</span>Recommended configuration for this analysis</h2>
+    <p class="lede">Everything above is diagnostic — AQE deliberately turned off, tiny 8-row samples, to see raw mechanics. Running the <em>real</em> <code class="mono">ApacheLogsAnalyze.ipynb</code> pipeline against the actual 10.1&nbsp;MB / ~76,079-row <code class="mono">access_log.txt</code> on this machine, here's what the numbers above actually argue for.</p>
+    <div class="code-panel">
+      <div class="code-panel__head"><span class="mono">recommended SparkSession config for this file, this machine</span><span>PySpark</span></div>
+      <pre class="mono">spark = (SparkSession.builder
+    .appName(<span class="c-str">"ApacheLogsAnalyze"</span>)
+    .master(<span class="c-str">"local[*]"</span>)                          <span class="c-cm"># 32 threads available; fine as-is</span>
+    .config(<span class="c-str">"spark.sql.shuffle.partitions"</span>, <span class="c-fn">8</span>)    <span class="c-cm"># real file has 8 distinct status codes</span>
+    .getOrCreate())</pre>
+    </div>
+    <ul>
+      <li><strong><code class="mono">local[*]</code> is already right</strong> &mdash; costs nothing to leave at 32 threads even though the read stage only ever produces 3 input partitions for this file size (&sect;05: 10.1&nbsp;MB &divide; 4&nbsp;MB open-cost floor &asymp; 3). The unused 29 threads just sit idle for this job; no downside to leaving <code class="mono">*</code> rather than hand-tuning it down.</li>
+      <li><strong><code class="mono">spark.sql.shuffle.partitions&nbsp;=&nbsp;8</code>, not the 200 default</strong> &mdash; the real log has exactly 8 distinct status codes (<code class="mono">200, 500, 301, 304, 404, 400, 302, 405</code>). Per &sect;09's cardinality rule, more than 8 shuffle partitions can never fill with data for this <code class="mono">groupBy</code>; 200 means 192 scheduled-and-empty tasks doing nothing but adding overhead. AQE would coalesce most of this away automatically, but setting it explicitly is cheaper (skips the coalescing decision entirely) and makes the plan predictable for a course notebook rather than depending on runtime heuristics.</li>
+      <li><strong>Leave <code class="mono">spark.driver.memory</code> at its 1&nbsp;GB default</strong> &mdash; &sect;03's "raise it to 8&ndash;16&nbsp;GB" advice is general-purpose, not specific to this job. The final result here is 8 aggregated rows; even the raw parsed DataFrame (76K short rows) is a few MB. There's nothing this analysis does that gets near a 1&nbsp;GB ceiling. Memory tuning matters once you're calling <code class="mono">.collect()</code> on something large, or caching a big DataFrame &mdash; neither happens in this notebook.</li>
+      <li><strong>Leave Adaptive Query Execution on</strong> (Spark's default &mdash; it was explicitly disabled throughout this page's traces purely so the raw hash/range numbers would be visible instead of AQE's already-coalesced ones). For real runs, AQE coalescing is free insurance against exactly the low-cardinality empty-partition waste demonstrated in &sect;07 and &sect;10.</li>
+    </ul>
+  </section>
+
+  <footer>
+    Traced against the <span class="mono">ApacheLogsAnalyze.ipynb</span> pipeline &middot; Spark DataFrame API
+  </footer>
+
+</div>
